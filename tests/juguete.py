@@ -36,17 +36,21 @@ def pdf_texto(destino: Path, paginas: int, titulo: str = "Documento de prueba") 
 
 
 def pdf_escaneado(destino: Path, palabra: str = PALABRA_ESCANEADA) -> Path:
-    """PDF de una página que solo trae una imagen con una palabra impresa (sin capa de texto)."""
+    """PDF de una página que solo trae una imagen con texto impreso (sin capa de texto).
+
+    Lleva tres líneas y no una palabra sola: docintake cuenta como «sin texto» una página con imagen y
+    menos de 20 caracteres alfanuméricos, así que una palabra reconocida por el OCR no bastaría."""
     from fpdf import FPDF
     from PIL import Image, ImageDraw, ImageFont
 
-    img = Image.new("RGB", (1240, 400), "white")
+    img = Image.new("RGB", (1240, 640), "white")
     dib = ImageDraw.Draw(img)
     try:
-        fuente = ImageFont.load_default(size=120)
+        fuente = ImageFont.load_default(size=90)
     except TypeError:  # Pillow antiguo
         fuente = ImageFont.load_default()
-    dib.text((80, 120), palabra, fill="black", font=fuente)
+    for i, linea in enumerate((palabra, "MUESTRA SINTETICA", "PAGINA ESCANEADA")):
+        dib.text((60, 60 + i * 190), linea, fill="black", font=fuente)
     pdf = FPDF()
     pdf.add_page()
     pdf.image(img, x=10, y=20, w=190)

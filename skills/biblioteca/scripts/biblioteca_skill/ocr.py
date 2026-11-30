@@ -46,12 +46,20 @@ def comando_ocrmypdf() -> list[str] | None:
     return None
 
 
-def _correr(cmd: list[str], segundos: int) -> None:
+def _correr(cmd: list[str], segundos: int) -> str | None:
+    """Corre ocrmypdf. Devuelve None si terminó bien, o el motivo del fallo: código de salida y última
+    línea de su error (mensajes de la herramienta, no texto del documento)."""
     try:
-        subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=segundos,
-                       stdin=subprocess.DEVNULL, check=False)  # fmt: skip
-    except (OSError, subprocess.SubprocessError):
-        pass
+        r = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=segundos,
+                           stdin=subprocess.DEVNULL, check=False)  # fmt: skip
+    except subprocess.TimeoutExpired:
+        return f"ocrmypdf: superó {segundos} s"
+    except (OSError, subprocess.SubprocessError) as e:
+        return f"ocrmypdf: {type(e).__name__}"
+    if r.returncode == 0:
+        return None
+    lineas = [x.strip() for x in (r.stderr or "").splitlines() if x.strip()]
+    return f"ocrmypdf {r.returncode}" + (f": {lineas[-1][:200]}" if lineas else "")
 
 
 def _corte(lector, a: int, b: int, destino: Path) -> Path:
@@ -92,15 +100,19 @@ def pendientes(cfg: Config) -> list[str]:
 def _lote(cfg: Config, cmd: list[str], lector, a: int, b: int, tmp: Path, nombre: str) -> tuple[str | None, str]:
     corte = _corte(lector, a, b, tmp / f"c{a}.pdf")
     salida = tmp / f"o{a}.pdf"
-    _correr([*cmd, "--force-ocr", "-l", cfg.ocr.idiomas, "--output-type", "pdf", str(corte), str(salida)], 3600)
+    fallo = _correr([*cmd, "--force-ocr", "-l", cfg.ocr.idiomas, "--output-type", "pdf", str(corte), str(salida)],
+                    3600)  # fmt: skip
     corte.unlink(missing_ok=True)
     if not salida.exists():
-        return None, "ocr_fallo"
+        return None, fallo or "ocr_fallo: ocrmypdf no dejó el PDF de salida"
     try:
         r = convertir(salida, nombre, limites=limites(cfg))
     finally:
         salida.unlink(missing_ok=True)
-    return (r.markdown if r.estado in TEXTO_OK and r.markdown else None), r.estado
+    if r.estado in TEXTO_OK and r.markdown:
+        return r.markdown, r.estado
+    # ocrmypdf terminó, pero docintake no ve texto suficiente (p. ej. menos de 20 caracteres por página)
+    return None, r.estado + (f" ({', '.join(r.avisos)})" if r.avisos else "")
 
 
 def ocr_por_lotes(cfg: Config, rutas: list[str] | None = None, *, lote: int | None = None) -> int:
@@ -135,15 +147,19 @@ def ocr_por_lotes(cfg: Config, rutas: list[str] | None = None, *, lote: int | No
         except Exception as e:  # noqa: BLE001
             anexar_jsonl(cfg.texto / "avance_ocr.jsonl", {"ruta": rel, "r": {"estado": f"no_abre: {type(e).__name__}"}})
             continue
-        partes, malos = [MARCA_LOTES, ""], 0
+        partes, malos, motivos = [MARCA_LOTES, ""], 0, []
         with tempfile.TemporaryDirectory(prefix="biblioteca-ocr-") as tmp:
             for a in range(0, n, lote):
                 b = min(n, a + lote)
                 texto, estado = _lote(cfg, cmd, lector, a, b, Path(tmp), original.name)
                 partes += [f"<!-- páginas {a + 1}–{b} -->", "", texto or SIN_TEXTO.format(motivo=estado), ""]
-                malos += texto is None
+                if texto is None:
+                    malos += 1
+                    motivos.append(f"páginas {a + 1}–{b}: {estado}")
         res = {"estado": "ok" if not malos else "parcial", "paginas": n, "lotes_sin_texto": malos,
-               "s": round(time.time() - t0), "md": None}  # fmt: skip
+               "motivos": motivos, "s": round(time.time() - t0), "md": None}  # fmt: skip
+        for m in motivos:
+            print(f"  sin texto | {m}", flush=True)
         if malos < len(range(0, n, lote)):
             if md.exists():
                 respaldar(cfg, md)

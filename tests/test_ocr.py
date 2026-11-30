@@ -82,3 +82,33 @@ def test_ocr_real(biblioteca_juguete):
     ocr.ocr_por_lotes(cfg, [juguete.ESCANEADO])
     texto = comun.ruta_md(cfg, juguete.ESCANEADO).read_text(encoding="utf-8")
     assert juguete.PALABRA_ESCANEADA.lower() in texto.lower()
+
+
+def test_lote_informa_por_que_fallo_ocrmypdf(biblioteca_juguete, monkeypatch, tmp_path, capsys):
+    """Si ocrmypdf falla, el motivo (código y última línea de su error) queda en el registro y en la salida."""
+    cfg = biblioteca_juguete
+    carpeta = tmp_path / "bin"
+    carpeta.mkdir()
+    script = carpeta / "falla.py"
+    script.write_text("import sys\nsys.stderr.write('detalle\\nErrorFalso: sin idioma xyz\\n')\nsys.exit(3)\n",
+                      encoding="utf-8")  # fmt: skip
+    monkeypatch.setattr(ocr, "comando_ocrmypdf", lambda: [sys.executable, str(script)])
+    assert ocr.ocr_por_lotes(cfg, [juguete.TRES]) == 0
+    registro = comun.leer_jsonl(cfg.texto / "avance_ocr.jsonl")[-1]["r"]
+    assert registro["estado"] == "sin_texto"
+    assert any("ocrmypdf 3" in m and "ErrorFalso: sin idioma xyz" in m for m in registro["motivos"])
+    assert "ErrorFalso: sin idioma xyz" in capsys.readouterr().out
+
+
+def test_lote_informa_texto_insuficiente(biblioteca_juguete, monkeypatch):
+    """Si ocrmypdf termina bien pero docintake no ve texto, el motivo trae su estado y sus avisos."""
+    cfg = biblioteca_juguete
+
+    def lote(*a, **k):
+        return None, "requiere_ocr (paginas_sin_texto:[1])"
+
+    monkeypatch.setattr(ocr, "comando_ocrmypdf", lambda: ["no-se-usa"])
+    monkeypatch.setattr(ocr, "_lote", lote)
+    ocr.ocr_por_lotes(cfg, [juguete.TRES])
+    registro = comun.leer_jsonl(cfg.texto / "avance_ocr.jsonl")[-1]["r"]
+    assert registro["motivos"] == ["páginas 1–3: requiere_ocr (paginas_sin_texto:[1])"]
