@@ -1,0 +1,16 @@
+{
+  "name": "biblioteca-skills",
+  "metadata": {
+    "description": "Agent skills for a technical document library and an LLM Wiki."
+  },
+  "owner": {
+    "name": "José Antonio Arenas Vergara"
+  },
+  "plugins": [
+    {
+      "name": "biblioteca-skills",
+      "source": "./",
+      "description": "Agent skills for a technical document library (intake, OCR, index, search) and an LLM Wiki."
+    }
+  ]
+}
