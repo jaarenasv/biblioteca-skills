@@ -12,7 +12,7 @@ ESCANEADO = "99_REVISAR/Escaneado.pdf"
 NOTA = "99_REVISAR/Nota de prueba.txt"
 PAGINA = "99_REVISAR/Pagina de prueba.html"
 COPIA = "99_REVISAR/Copia exacta.pdf"
-NFD = unicodedata.normalize("NFD", "99_REVISAR/Diseño sísmico.txt")
+NFD = unicodedata.normalize("NFD", "99_REVISAR/Diseño sísmico.pdf")
 PALABRA_ESCANEADA = "ARCILLA"
 
 _FRASE = (
@@ -64,4 +64,4 @@ def poblar(originales: Path) -> None:
         "<html><body><h1>Pagina de prueba</h1><p>" + _FRASE * 4 + "</p></body></html>", encoding="utf-8"
     )
     shutil.copyfile(originales / TRES, originales / COPIA)
-    (originales / NFD).write_text("Diseño sísmico de prueba. " + _FRASE * 4, encoding="utf-8")
+    pdf_texto(originales / NFD, 2, "Diseno sismico de prueba")

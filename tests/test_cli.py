@@ -3,7 +3,7 @@ from __future__ import annotations
 from biblioteca_skill import cli, config
 
 # Crece con cada subcomando implementado; al final del plan son los dieciséis.
-SUBCOMANDOS = ["iniciar", "doctor"]
+SUBCOMANDOS = ["iniciar", "doctor", "convertir", "partes"]
 
 
 def test_ayuda_lista_subcomandos(capsys):
