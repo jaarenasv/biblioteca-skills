@@ -1,0 +1,5 @@
+biblioteca-skills
+Copyright 2026 José Antonio Arenas Vergara
+
+The llm-wiki skill implements the "LLM Wiki" pattern described by Andrej Karpathy:
+https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f

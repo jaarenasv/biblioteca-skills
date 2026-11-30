@@ -11,8 +11,7 @@ from biblioteca_skill import cli
 RAIZ = Path(__file__).resolve().parent.parent
 SKILLS = RAIZ / "skills"
 PALABRAS = {"biblioteca": ("library", "biblioteca"), "llm-wiki": ("wiki", "knowledge base")}
-# llm-wiki llega en la tarea siguiente: hasta entonces su caso debe fallar
-NOMBRES = ["biblioteca", pytest.param("llm-wiki", marks=pytest.mark.xfail(strict=True, reason="llm-wiki aún no está"))]
+NOMBRES = sorted(PALABRAS)
 
 
 def frontmatter(texto: str) -> dict[str, str]:

@@ -1,0 +1,10 @@
+{
+  "comment": "Relaja reglas cosmeticas para un vault de notas Obsidian. El contenido es lo que importa.",
+  "default": true,
+  "MD013": false,
+  "MD022": false,
+  "MD032": false,
+  "MD041": false,
+  "MD058": false,
+  "MD060": false
+}
