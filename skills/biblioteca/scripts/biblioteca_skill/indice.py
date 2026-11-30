@@ -287,17 +287,19 @@ def escribir_indice(cfg: Config, fichas: dict[str, dict], vigencia: dict[str, st
     return len(filas)
 
 
+def todas_con_ficha(cfg: Config, fichas: dict[str, dict]) -> dict[str, dict]:
+    """Cada documento de la biblioteca con su ficha, o una vacía si no tiene."""
+    return {rel: fichas.get(rel, {}) for rel in sorted(set(documentos(cfg)) | set(fichas))}
+
+
 @cli.subcomando("indice", "une las fichas, propone el plan de reclasificación y regenera el índice")
 def _cmd(cfg: Config, args) -> int:
     fichas = unir_fichas(cfg)
     plan = proponer_plan(cfg, fichas)
     ruta_plan = escribir_plan(cfg, plan)
-    try:
-        from biblioteca_skill import vigencia
+    from biblioteca_skill import vigencia
 
-        vig = vigencia.cruzar(cfg, fichas)
-    except ImportError:
-        vig = {}
+    vig = vigencia.cruzar(cfg, todas_con_ficha(cfg, fichas))
     n = escribir_indice(cfg, fichas, vig)
     print(f"fichas: {len(fichas)} | documentos en el índice: {n} -> {cfg.indice / 'INDICE.md'}")
     con_destino = [x for x in plan if x["destino"]]
