@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+from pathlib import Path
 import unicodedata
 
 import juguete
@@ -123,3 +124,17 @@ def test_duplicados_no_borra(biblioteca_juguete):
     rutas = {f["ruta"] for f in filas}
     assert {juguete.TRES, juguete.COPIA} <= rutas
     assert all(f["ejemplares"] == "2" for f in filas)
+
+
+def test_plan_guarda_origen_absoluto(biblioteca_juguete, tmp_path, monkeypatch):
+    """Persona: `revisar` con una ruta relativa y `ejecutar` desde otra carpeta siguen funcionando."""
+    cfg = biblioteca_juguete
+    juguete.pdf_texto(tmp_path / "entrada" / "rel.pdf", 3, "Documento relativo")
+    monkeypatch.chdir(tmp_path)
+    ingreso.revisar(cfg, Path("trabajo"), [Path("entrada")])
+    origen = comun.leer_csv(cfg, tmp_path / "trabajo" / "plan.csv")[0]["origen"]
+    assert Path(origen).is_absolute()
+    _plan(cfg, tmp_path / "trabajo", {"rel.pdf": "01_NORMAS/Relativo.pdf"})
+    monkeypatch.chdir(cfg.raiz)
+    assert ingreso.ejecutar(cfg, tmp_path / "trabajo")[0]["resultado"] == "movido"
+    assert comun.ruta_md(cfg, "01_NORMAS/Relativo.pdf").is_file()

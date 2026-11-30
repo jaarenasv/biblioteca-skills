@@ -49,14 +49,15 @@ def _cabeza(texto: str) -> str:
 
 def revisar(cfg: Config, trabajo: Path, entradas: list[Path]) -> list[dict]:
     """Prepara el ingreso sin mover nada. Lanza `ErrorUso` (código 2) si falta alguna entrada."""
-    entradas = [existente(Path(e)) for e in entradas]
+    # rutas absolutas: `ejecutar` puede correr desde otra carpeta
+    entradas = [existente(Path(e)).absolute() for e in entradas]
     faltan = [str(e) for e in entradas if not e.exists()]
     if faltan:
         raise cli.ErrorUso("no existen (revisa las rutas o las tildes; prueba con la carpeta):\n  " + "\n  ".join(faltan))
     archivos: list[Path] = []
     for e in entradas:
         archivos += sorted(x for x in e.rglob("*") if x.is_file()) if e.is_dir() else [e]
-    trabajo = Path(trabajo)
+    trabajo = Path(trabajo).absolute()
     (trabajo / "orig").mkdir(parents=True, exist_ok=True)
     (trabajo / "md").mkdir(parents=True, exist_ok=True)
     previas = {d["origen"]: d for d in leer_jsonl(trabajo / "revision.jsonl")}
