@@ -1,0 +1,48 @@
+# Perfil de ejemplo: convenciones de nombre de una oficina de ingeniería en Chile.
+# Solo reglas: no trae listas de normas, títulos, vigencias ni direcciones de catálogos.
+# Úsalo desde biblioteca.toml con:  [perfil] archivo = "perfiles/ingenieria-chile.toml"
+
+nombre = "ingenieria-chile"
+contexto = "Biblioteca técnica de una oficina de ingeniería civil en Chile."
+
+# Listas cerradas para la ficha: un valor fuera de la lista se descarta.
+tipos = ["norma", "ley", "decreto", "reglamento", "resolucion", "circular", "manual", "guia", "metodologia",
+         "libro", "apunte", "curso", "articulo", "tesis", "catalogo", "ficha_tecnica", "plantilla",
+         "planilla_calculo", "software", "plano", "informe", "especificacion", "presentacion", "formulario",
+         "otro"]
+disciplinas = ["Estructural", "Sismica_Viento", "Hormigon", "Acero", "Madera", "Geotecnia", "Sanitaria",
+               "Hidraulica", "Vial", "Electrica", "Arquitectura", "Topografia", "Gestion_de_obra", "Prevencion",
+               "Software", "General"]
+
+# Códigos reconocibles. Cada patrón es una expresión regular con grupos con nombre:
+# numero, parte (opcional) y anio (opcional; un año de dos dígitos se expande).
+# En la plantilla, lo que va entre [ ] se omite si un campo de adentro está vacío.
+
+[[codigos]]                  # norma chilena
+tipo = "norma_chilena"
+patron = '(?i)\bNCh\s*(?P<numero>\d{1,5})(?:[-/](?P<parte>\d{1,2})(?!\d))?(?:\s*(?:[-.:]|\bof\.?)\s*(?P<anio>\d{4}|\d{2})(?!\d))?'
+plantilla = "NCh {numero}[-{parte}]-{anio} - {titulo}"
+
+[[codigos]]                  # norma extranjera, p. ej. ACI 318-19 o AASHTO LRFD 2024
+tipo = "norma_extranjera"
+patron = '\b(?P<numero>(?:ACI|AASHTO|ASCE|ASTM|AISC|AWS|ISO|EN|IEC|IEEE|NFPA)\s*[A-Z]{0,5}\s*\d*[A-Z]?)\s*[-:]?\s*(?P<anio>(?:19|20)\d{2}|\d{2})?\b'
+plantilla = "{codigo} - {titulo}"            # {codigo} = el código tal como aparece, con su edición
+
+[[codigos]]                  # ley
+tipo = "ley"
+patron = '(?i)\bley\s*(?:n[°º.o]*\s*)?(?P<numero>\d{1,2}\.?\d{3})(?!\d)(?:\D{0,12}(?P<anio>(?:19|20)\d{2}))?'
+plantilla = "Ley {numero}[ {anio}] - {titulo}"
+
+[[codigos]]                  # decreto supremo
+tipo = "decreto"
+patron = '(?i)\b(?:d\.?\s?s\.?|decreto\s+supremo)\s*(?:n[°º.o]*\s*)?(?P<numero>\d{1,4})(?!\d)(?:\D{0,12}(?P<anio>(?:19|20)\d{2}))?'
+plantilla = "DS {numero}[ {anio}] - {titulo}"
+
+[nombres]                    # por tipo de documento, cuando no hay un código reconocido
+libro = "{autores}[ {edicion}] {anio} - {titulo}"
+tesis = "{apellido} {anio} - Tesis {universidad} - {titulo}"
+catalogo = "{organismo} - {titulo}"           # subcarpeta = fabricante (campo organismo)
+ficha_tecnica = "{organismo} - {titulo}"
+
+[vigencia]                   # qué códigos se cruzan con el archivo de vigencia del usuario
+patron = '(?i)\bNCh\s*(?P<numero>\d{1,5})(?:[-/](?P<parte>\d{1,2})(?!\d))?(?:\s*(?:[-.:]|\bof\.?)\s*(?P<anio>\d{4}|\d{2})(?!\d))?'

@@ -1,0 +1,30 @@
+[project]
+name = "biblioteca-skills"
+version = "0.1.0"
+description = "Agent skills for a technical document library (intake, OCR, index, search) and an LLM Wiki."
+readme = "README.md"
+license = "Apache-2.0"
+authors = [{ name = "José Antonio Arenas Vergara" }]
+requires-python = ">=3.12"
+dependencies = [
+    "docintake>=0.1,<0.3",
+    "pypdf>=5,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2",
+    "fpdf2>=2.8,<3",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["skills/biblioteca/scripts", "skills/llm-wiki/scripts", "tests"]
+markers = ["ocr: prueba con OCR real (tesseract y ocrmypdf)"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"

@@ -1,0 +1,75 @@
+# Configuración de una biblioteca técnica para la skill `biblioteca`.
+# Este archivo marca la raíz de la biblioteca: los subcomandos lo buscan desde la carpeta actual
+# hacia arriba. Las rutas relativas se resuelven contra la carpeta de este archivo.
+
+version = 1
+nombre = "Biblioteca técnica"
+
+[rutas]                      # relativas a este archivo; se aceptan absolutas
+originales = "originales"
+texto = "texto"              # espejo <ruta>.md, avance*.jsonl, manifiesto.json, buscador.sqlite
+registros = "registros"      # fichas*.jsonl, plan y registros CSV, vigencia.csv, respaldos/
+indice = "originales"        # INDICE.md, INDICE_<carpeta>.md, indice.csv
+wiki = ""                    # carpeta de un wiki llm-wiki; vacío = sin wiki
+
+[taxonomia]                  # ejemplo; cada biblioteca define la suya
+carpetas = ["01_NORMAS", "02_LEYES_DECRETOS_REGLAMENTOS", "03_MANUALES", "04_GUIAS_METODOLOGIAS",
+            "05_LIBROS", "06_REFERENCIAS", "07_CATALOGOS_FICHAS_TECNICAS",
+            "08_PLANTILLAS_Y_HERRAMIENTAS", "99_REVISAR"]
+revisar = "99_REVISAR"       # lo que no tiene ficha confiable se queda aquí
+
+[taxonomia.descripciones]    # una línea por carpeta, para el clasificador
+"01_NORMAS" = "normas técnicas nacionales y extranjeras"
+"02_LEYES_DECRETOS_REGLAMENTOS" = "leyes, decretos, reglamentos, resoluciones y circulares"
+"03_MANUALES" = "manuales de diseño, de uso o de procedimientos"
+"04_GUIAS_METODOLOGIAS" = "guías, metodologías y recomendaciones"
+"05_LIBROS" = "libros, apuntes y cursos"
+"06_REFERENCIAS" = "proyectos tipo, tesis e informes de referencia"
+"07_CATALOGOS_FICHAS_TECNICAS" = "catálogos y fichas técnicas de fabricantes"
+"08_PLANTILLAS_Y_HERRAMIENTAS" = "plantillas, planillas de cálculo y programas"
+"99_REVISAR" = "lo que no se pudo identificar con confianza"
+
+[taxonomia.subcarpeta_por]   # carpeta -> campo de la ficha ("disciplina" | "organismo" | "tipo"); sin entrada = sin subcarpeta
+"01_NORMAS" = "disciplina"
+"05_LIBROS" = "disciplina"
+"07_CATALOGOS_FICHAS_TECNICAS" = "organismo"
+
+[documentos]
+extensiones = [".pdf", ".doc", ".docx", ".xls", ".xlsx", ".xlsm", ".ppt", ".pptx", ".txt", ".rtf",
+               ".htm", ".html", ".csv", ".md", ".odt", ".ods", ".epub", ".eml"]
+max_nombre = 120             # largo máximo del nombre de archivo, con extensión
+
+[formato]
+separador_csv = ";"          # los CSV se escriben en UTF-8 con BOM (se abren bien en hojas de cálculo)
+
+[perfil]
+archivo = ""                 # p. ej. "perfiles/ingenieria-chile.toml"; vacío = convenciones genéricas
+
+[clasificador]               # opcional: sin url no hay fichas automáticas; lo demás funciona
+url = ""                     # endpoint compatible con OpenAI, p. ej. "http://127.0.0.1:8000/v1"
+                             # con un host remoto, el texto de los documentos sale de este equipo
+modelo = ""
+clave_env = ""               # NOMBRE de la variable de entorno con la clave; nunca la clave aquí
+hilos = 2
+max_caracteres = 3500        # caracteres del inicio del texto que se envían
+segundos = 600
+extra = {}                   # campos extra del cuerpo de la petición
+
+[conversion]
+procesos = 3
+pdf_paginas = 500            # nunca más que los topes de docintake (500 páginas, 50 MB)
+archivo_mb = 50
+partes_paginas = 150         # un PDF más grande se convierte por partes de este tamaño
+partes_mb = 40
+
+[ocr]
+idiomas = "spa+eng"          # idiomas de Tesseract
+lote_paginas = 25
+
+[reclasificacion]
+no_renombrar = []            # patrones glob (rutas con /) que nunca se renombran, p. ej. copias con licencia
+buscar_citas_en = []         # carpetas de texto donde una ruta citada bloquea su traslado
+
+[vigencia]
+activa = false
+archivo = "registros/vigencia.csv"   # lo llena el usuario: codigo;edicion_vigente;reemplazada_por;fuente;revisado
