@@ -11,7 +11,7 @@ una configuración, `biblioteca.toml`, que vive en la raíz de la biblioteca del
 ## Regla de oro
 
 Antes de cualquier otra cosa, ubica el `biblioteca.toml`: los subcomandos lo buscan desde la carpeta
-actual hacia arriba, o se les indica con `--config <ruta>`. **Si no aparece, pregunta dónde está la
+actual hacia arriba, o se les indica antes del subcomando: `biblioteca.py --config <ruta> <subcomando>`. **Si no aparece, pregunta dónde está la
 biblioteca** u ofrece crear una con `biblioteca.py iniciar <carpeta>`. Nunca supongas la carpeta.
 
 ## Comando base

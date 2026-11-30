@@ -241,6 +241,12 @@ def _enlace(cfg: Config, rel: str) -> str:
     return "<" + destino.replace("<", "%3C").replace(">", "%3E") + ">"
 
 
+def _sin_formulas(fila: dict) -> dict:
+    """Un campo que una hoja de cálculo leería como fórmula (= + - @) lleva un apóstrofo delante."""
+    return {k: ("'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v)
+            for k, v in fila.items()}  # fmt: skip
+
+
 def escribir_indice(cfg: Config, fichas: dict[str, dict], vigencia: dict[str, str]) -> int:
     """Escribe indice.csv, INDICE.md e INDICE_<carpeta>.md. Los documentos sin ficha también aparecen."""
     filas = []
@@ -254,7 +260,7 @@ def escribir_indice(cfg: Config, fichas: dict[str, dict], vigencia: dict[str, st
             "con_texto": "sí" if ruta_md(cfg, rel).exists() else "no", "origen": f.get("origen", ""),
         })  # fmt: skip
     cfg.indice.mkdir(parents=True, exist_ok=True)
-    escribir_csv(cfg, cfg.indice / "indice.csv", CAMPOS_INDICE, filas)
+    escribir_csv(cfg, cfg.indice / "indice.csv", CAMPOS_INDICE, [_sin_formulas(x) for x in filas])
     por: dict[str, list[dict]] = defaultdict(list)
     for x in filas:
         por[x["carpeta"]].append(x)

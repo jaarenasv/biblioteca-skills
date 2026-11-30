@@ -113,3 +113,13 @@ def test_indice_no_se_indexa_a_si_mismo(biblioteca_juguete):
     with open(cfg.indice / "indice.csv", encoding="utf-8-sig", newline="") as f:
         rutas = [x["ruta"] for x in csv.DictReader(f, delimiter=";")]
     assert "INDICE.md" not in rutas and "indice.csv" not in rutas
+
+
+def test_indice_csv_neutraliza_formulas(biblioteca_juguete):
+    """El contenido es dato: un título que empieza con = no se vuelve fórmula al abrir indice.csv."""
+    cfg = biblioteca_juguete
+    escribir(cfg, "fichas.jsonl", [ficha(juguete.TRES, titulo='=HYPERLINK("http://x.invalid")', resumen="+1")])
+    indice.escribir_indice(cfg, indice.unir_fichas(cfg), {})
+    fila = next(x for x in comun.leer_csv(cfg, cfg.indice / "indice.csv") if x["ruta"] == juguete.TRES)
+    assert fila["titulo"] == "'=HYPERLINK(\"http://x.invalid\")"
+    assert fila["resumen"] == "'+1"
