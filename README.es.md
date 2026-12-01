@@ -2,6 +2,8 @@
 
 # biblioteca-skills
 
+![biblioteca-skills: una biblioteca de documentos y un LLM Wiki para Claude Code y Codex](https://raw.githubusercontent.com/jaarenasv/biblioteca-skills/main/docs/banner.svg)
+
 Dos skills para agentes de [Claude Code](https://docs.claude.com/en/docs/claude-code) y
 [Codex](https://github.com/openai/codex):
 

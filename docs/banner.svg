@@ -1,0 +1,247 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="t d">
+  <title id="t">biblioteca-skills</title>
+  <desc id="d">A bookshelf of documents streams through an index into a glowing constellation of interlinked wiki pages: the biblioteca and llm-wiki agent skills for Claude Code and Codex.</desc>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="80%">
+      <stop offset="0" stop-color="#1d1840"/>
+      <stop offset="0.5" stop-color="#0c0b22"/>
+      <stop offset="1" stop-color="#04040c"/>
+    </radialGradient>
+    <radialGradient id="nebulaA" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff9a3c" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebulaB" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#5b7bff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#5b7bff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="nebulaC" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#c25cff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#c25cff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffd08a"/>
+      <stop offset="0.45" stop-color="#ff8a6a"/>
+      <stop offset="0.75" stop-color="#c58cff"/>
+      <stop offset="1" stop-color="#7de3ff"/>
+    </linearGradient>
+    <linearGradient id="stream" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffb35c" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#ffb35c" stop-opacity="0.85"/>
+      <stop offset="0.65" stop-color="#9f8cff" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#7de3ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="shelf" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffb35c" stop-opacity="0.15"/>
+      <stop offset="0.5" stop-color="#ffcf8a" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ffb35c" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="spineA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8a3c"/>
+    </linearGradient>
+    <linearGradient id="spineB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9a7a"/><stop offset="1" stop-color="#d9475b"/>
+    </linearGradient>
+    <linearGradient id="spineC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b8a4ff"/><stop offset="1" stop-color="#6a5cff"/>
+    </linearGradient>
+    <linearGradient id="spineD" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9ff0ff"/><stop offset="1" stop-color="#3aa7d9"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a2458"/><stop offset="1" stop-color="#151233"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="bigglow" x="-300%" y="-300%" width="700%" height="700%">
+      <feGaussianBlur stdDeviation="16" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2"/>
+    </filter>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#8f86ff" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- cielo -->
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#grid)"/>
+  <ellipse cx="250" cy="390" rx="330" ry="250" fill="url(#nebulaA)"/>
+  <ellipse cx="1010" cy="380" rx="360" ry="270" fill="url(#nebulaB)"/>
+  <ellipse cx="640" cy="160" rx="420" ry="170" fill="url(#nebulaC)"/>
+
+  <!-- estrellas -->
+  <g fill="#ffffff">
+    <circle cx="62" cy="48" r="1.2" opacity="0.7"/><circle cx="148" cy="120" r="0.9" opacity="0.5"/>
+    <circle cx="236" cy="34" r="1.4" opacity="0.8"/><circle cx="318" cy="96" r="0.8" opacity="0.4"/>
+    <circle cx="402" cy="26" r="1.1" opacity="0.6"/><circle cx="488" cy="72" r="0.7" opacity="0.5"/>
+    <circle cx="560" cy="22" r="1.3" opacity="0.7"/><circle cx="712" cy="30" r="0.9" opacity="0.6"/>
+    <circle cx="790" cy="84" r="1.2" opacity="0.5"/><circle cx="868" cy="40" r="0.8" opacity="0.7"/>
+    <circle cx="944" cy="110" r="1.1" opacity="0.5"/><circle cx="1032" cy="30" r="1.5" opacity="0.8"/>
+    <circle cx="1118" cy="76" r="0.9" opacity="0.6"/><circle cx="1206" cy="40" r="1.2" opacity="0.7"/>
+    <circle cx="1246" cy="140" r="0.8" opacity="0.5"/><circle cx="34" cy="210" r="0.9" opacity="0.5"/>
+    <circle cx="1252" cy="300" r="1.1" opacity="0.6"/><circle cx="28" cy="420" r="1.0" opacity="0.5"/>
+    <circle cx="1238" cy="520" r="0.9" opacity="0.6"/><circle cx="52" cy="598" r="1.3" opacity="0.6"/>
+    <circle cx="640" cy="612" r="0.8" opacity="0.4"/><circle cx="1180" cy="612" r="1.1" opacity="0.6"/>
+    <circle cx="610" cy="250" r="0.9" opacity="0.5"/><circle cx="676" cy="306" r="0.7" opacity="0.5"/>
+  </g>
+  <g fill="#ffe3b0" filter="url(#glow)">
+    <path d="M236 34l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z" opacity="0.9"/>
+    <path d="M1032 30l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z" fill="#c9f4ff"/>
+  </g>
+
+  <!-- titulo -->
+  <g text-anchor="middle" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+    <text x="640" y="132" font-size="78" font-weight="800" letter-spacing="-1.5" fill="url(#title)" filter="url(#glow)">biblioteca-skills</text>
+    <text x="640" y="178" font-size="25" fill="#d8d4ff" opacity="0.92">From a pile of documents to a living, interlinked knowledge base</text>
+  </g>
+
+  <!-- estanteria (biblioteca) -->
+  <g transform="translate(96 236)">
+    <!-- arco -->
+    <path d="M0 270V70A160 70 0 0 1 320 70V270" fill="none" stroke="#ffcf8a" stroke-opacity="0.35" stroke-width="2"/>
+    <path d="M14 270V74A146 60 0 0 1 306 74V270" fill="#120f2a" fill-opacity="0.55"/>
+    <!-- repisa 1 -->
+    <g>
+      <rect x="34" y="40" width="22" height="64" rx="3" fill="url(#spineA)"/>
+      <rect x="60" y="52" width="16" height="52" rx="3" fill="url(#spineC)"/>
+      <rect x="80" y="34" width="26" height="70" rx="3" fill="url(#spineB)"/>
+      <rect x="110" y="48" width="18" height="56" rx="3" fill="url(#spineD)"/>
+      <rect x="132" y="44" width="22" height="60" rx="3" fill="url(#spineA)"/>
+      <rect x="166" y="56" width="14" height="48" rx="3" fill="url(#spineC)" transform="rotate(-12 173 104)"/>
+      <rect x="192" y="38" width="24" height="66" rx="3" fill="url(#spineB)"/>
+      <rect x="220" y="50" width="18" height="54" rx="3" fill="url(#spineD)"/>
+      <rect x="242" y="42" width="22" height="62" rx="3" fill="url(#spineA)"/>
+      <rect x="268" y="54" width="16" height="50" rx="3" fill="url(#spineC)"/>
+      <rect x="20" y="104" width="280" height="4" rx="2" fill="url(#shelf)"/>
+    </g>
+    <!-- repisa 2 -->
+    <g>
+      <rect x="30" y="132" width="20" height="58" rx="3" fill="url(#spineD)"/>
+      <rect x="54" y="122" width="26" height="68" rx="3" fill="url(#spineB)"/>
+      <rect x="84" y="140" width="16" height="50" rx="3" fill="url(#spineA)"/>
+      <rect x="104" y="128" width="22" height="62" rx="3" fill="url(#spineC)"/>
+      <rect x="130" y="136" width="18" height="54" rx="3" fill="url(#spineD)"/>
+      <rect x="152" y="124" width="24" height="66" rx="3" fill="url(#spineA)"/>
+      <rect x="180" y="134" width="20" height="56" rx="3" fill="url(#spineB)"/>
+      <rect x="204" y="142" width="16" height="48" rx="3" fill="url(#spineC)"/>
+      <rect x="224" y="126" width="24" height="64" rx="3" fill="url(#spineD)"/>
+      <rect x="252" y="136" width="20" height="54" rx="3" fill="url(#spineA)"/>
+      <rect x="20" y="190" width="280" height="4" rx="2" fill="url(#shelf)"/>
+    </g>
+    <!-- repisa 3 -->
+    <g>
+      <rect x="34" y="214" width="24" height="56" rx="3" fill="url(#spineC)"/>
+      <rect x="62" y="222" width="18" height="48" rx="3" fill="url(#spineA)"/>
+      <rect x="84" y="210" width="22" height="60" rx="3" fill="url(#spineD)"/>
+      <rect x="110" y="218" width="26" height="52" rx="3" fill="url(#spineB)"/>
+      <rect x="140" y="226" width="16" height="44" rx="3" fill="url(#spineC)"/>
+      <rect x="160" y="212" width="22" height="58" rx="3" fill="url(#spineA)"/>
+      <rect x="186" y="220" width="20" height="50" rx="3" fill="url(#spineD)"/>
+      <rect x="210" y="214" width="24" height="56" rx="3" fill="url(#spineB)"/>
+      <rect x="238" y="224" width="18" height="46" rx="3" fill="url(#spineC)"/>
+      <rect x="260" y="216" width="22" height="54" rx="3" fill="url(#spineA)"/>
+      <rect x="20" y="270" width="280" height="4" rx="2" fill="url(#shelf)"/>
+    </g>
+    <!-- lomos: lineas -->
+    <g stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.5">
+      <path d="M38 52h14M84 46h18M136 56h14M196 50h16M246 54h14"/>
+      <path d="M58 134h18M108 140h14M156 136h16M228 138h16"/>
+      <path d="M88 222h14M114 230h18M164 224h14M214 226h16"/>
+    </g>
+  </g>
+
+  <!-- flujo de documentos hacia el indice -->
+  <g>
+    <path d="M420 372C470 372 480 340 540 340" fill="none" stroke="url(#stream)" stroke-width="3" filter="url(#glow)"/>
+    <path d="M420 400C470 392 490 408 540 400" fill="none" stroke="url(#stream)" stroke-width="3" filter="url(#glow)"/>
+    <path d="M420 428C470 428 480 460 540 460" fill="none" stroke="url(#stream)" stroke-width="3" filter="url(#glow)"/>
+    <g font-family="'Cascadia Code', 'SFMono-Regular', Consolas, monospace" font-size="12" fill="#ffd9a6" opacity="0.85">
+      <text x="436" y="356">PDF</text><text x="438" y="394">DOCX</text><text x="436" y="452">scan</text>
+    </g>
+  </g>
+
+  <!-- indice central: fichas -->
+  <g transform="translate(548 300)">
+    <rect x="18" y="-14" width="168" height="200" rx="12" fill="#1a1640" stroke="#9f8cff" stroke-opacity="0.35" transform="rotate(6 102 86)"/>
+    <rect x="9" y="-7" width="168" height="200" rx="12" fill="#1d1946" stroke="#9f8cff" stroke-opacity="0.45" transform="rotate(3 93 93)"/>
+    <rect x="0" y="0" width="168" height="200" rx="12" fill="url(#card)" stroke="#c9bbff" stroke-opacity="0.8" stroke-width="1.5" filter="url(#glow)"/>
+    <g font-family="'Cascadia Code', 'SFMono-Regular', Consolas, monospace" font-size="13">
+      <text x="16" y="30" fill="#ffcf8a" font-weight="700"># index.md</text>
+      <text x="16" y="58" fill="#b8a4ff">ficha</text><text x="62" y="58" fill="#e9e6ff">· p. 12</text>
+      <text x="16" y="82" fill="#b8a4ff">ocr</text><text x="62" y="82" fill="#e9e6ff">· ✓</text>
+      <text x="16" y="106" fill="#b8a4ff">dedup</text><text x="62" y="106" fill="#e9e6ff">· sha256</text>
+    </g>
+    <rect x="16" y="124" width="136" height="2" rx="1" fill="#9f8cff" opacity="0.35"/>
+    <!-- lupa: busqueda con citas -->
+    <g transform="translate(26 140)" filter="url(#glow)">
+      <circle cx="14" cy="14" r="11" fill="none" stroke="#7de3ff" stroke-width="3"/>
+      <path d="M22 22l10 10" stroke="#7de3ff" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <text x="70" y="166" font-family="'Cascadia Code', 'SFMono-Regular', Consolas, monospace" font-size="13" fill="#bdf2ff">search</text>
+  </g>
+
+  <!-- puente hacia el wiki -->
+  <path d="M724 400C780 400 790 380 846 380" fill="none" stroke="url(#stream)" stroke-width="3.5" filter="url(#glow)"/>
+
+  <!-- constelacion (llm-wiki) -->
+  <g transform="translate(830 230)">
+    <g stroke="#9fd8ff" stroke-opacity="0.55" stroke-width="1.6" fill="none">
+      <path d="M30 150L150 70L280 110L380 50"/>
+      <path d="M150 70L170 210L280 110L330 240L170 210L60 280L30 150"/>
+      <path d="M280 110L330 240L400 170L380 50"/>
+      <path d="M170 210L230 320L330 240"/>
+      <path d="M60 280L230 320"/>
+    </g>
+    <g stroke="#c58cff" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="3 5" fill="none">
+      <path d="M30 150L280 110M150 70L400 170M60 280L330 240"/>
+    </g>
+    <!-- nodos -->
+    <g filter="url(#bigglow)">
+      <circle cx="170" cy="210" r="16" fill="#ffd08a"/>
+    </g>
+    <g filter="url(#glow)">
+      <circle cx="30" cy="150" r="8" fill="#7de3ff"/>
+      <circle cx="150" cy="70" r="10" fill="#c58cff"/>
+      <circle cx="280" cy="110" r="12" fill="#7de3ff"/>
+      <circle cx="380" cy="50" r="7" fill="#ff9a7a"/>
+      <circle cx="330" cy="240" r="10" fill="#c58cff"/>
+      <circle cx="400" cy="170" r="7" fill="#9ff0ff"/>
+      <circle cx="60" cy="280" r="8" fill="#ff9a7a"/>
+      <circle cx="230" cy="320" r="9" fill="#7de3ff"/>
+    </g>
+    <g fill="#ffffff">
+      <circle cx="170" cy="210" r="5"/><circle cx="280" cy="110" r="4"/><circle cx="150" cy="70" r="3.5"/>
+      <circle cx="330" cy="240" r="3.5"/>
+    </g>
+    <!-- etiquetas -->
+    <g font-family="'Cascadia Code', 'SFMono-Regular', Consolas, monospace" font-size="14">
+      <text x="190" y="206" fill="#ffe0ad" font-weight="700">synthesis.md</text>
+      <text x="164" y="58" fill="#e4d4ff">[[concept]]</text>
+      <text x="296" y="100" fill="#c9f4ff">[[entity]]</text>
+      <text x="18" y="134" fill="#c9f4ff" text-anchor="middle">[[source]]</text>
+      <text x="344" y="262" fill="#e4d4ff">log.md</text>
+      <text x="82" y="300" fill="#ffd0c0">[[query]]</text>
+    </g>
+  </g>
+
+  <!-- chips -->
+  <g font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" text-anchor="middle">
+    <g transform="translate(256 586)">
+      <rect x="-104" y="-24" width="208" height="38" rx="19" fill="#ff9a3c" fill-opacity="0.12" stroke="#ffb35c" stroke-opacity="0.7"/>
+      <text y="2" fill="#ffd9a6"><tspan font-weight="700">biblioteca</tspan> · library</text>
+    </g>
+    <g transform="translate(640 586)">
+      <rect x="-156" y="-24" width="312" height="38" rx="19" fill="#ffffff" fill-opacity="0.05" stroke="#d8d4ff" stroke-opacity="0.45"/>
+      <text y="2" fill="#e6e3ff">Claude Code · Codex · Apache-2.0</text>
+    </g>
+    <g transform="translate(1040 586)">
+      <rect x="-122" y="-24" width="244" height="38" rx="19" fill="#5b7bff" fill-opacity="0.14" stroke="#7de3ff" stroke-opacity="0.7"/>
+      <text y="2" fill="#c9f4ff"><tspan font-weight="700">llm-wiki</tspan> · knowledge base</text>
+    </g>
+  </g>
+</svg>
