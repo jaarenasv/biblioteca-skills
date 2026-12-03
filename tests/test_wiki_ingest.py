@@ -139,3 +139,58 @@ def test_terminos_clave():
     corpus = ["muros de hormigon", "acero estructural"]
     t = wiki_ingest.terminos_clave("albañilería albañilería muros hormigon 2015 de", corpus, n=3)
     assert t[0] == "albanileria" and "2015" not in t and "de" not in t
+
+
+ENTIDAD = ('---\ntype: entity\nname: "Instituto Ficticio"\nsource_count: 1\n---\n# Instituto Ficticio\n\n'
+           "Prosa original.\n\n## Fuentes\n- [[source:previa]]\n")  # fmt: skip
+
+
+def test_enlaza_y_actualiza_existentes(tmp_path):
+    wiki = _wiki(tmp_path)
+    _pagina(wiki, "pages/entities/instituto-ficticio.md", ENTIDAD)
+    _pagina(wiki, "raw/a.md", "# Guía\nEl INSTITUTO FICTICIO publicó la ISO 9001:2015 y la NCh 9999-2001.\n")
+    _pagina(wiki, "tools/patrones.txt", "# chilenas\n\bNCh\s?\d+(?:[-.]\d+)*\n")
+    rc, _, err = _correr(wiki, "--fuente", "raw/a.md")
+    assert rc == 0, err
+    pag = _leer(wiki, "pages/sources/guia.md")
+    for enlace in ("[[entity:instituto-ficticio]]", "[[entity:iso-9001-2015]]", "[[entity:nch-9999-2001]]"):
+        assert enlace in pag
+    ent = _leer(wiki, "pages/entities/instituto-ficticio.md")
+    assert "source_count: 2" in ent and "- [[source:previa]]\n- [[source:guia]]" in ent and "Prosa original." in ent
+    assert not (wiki / "pages/entities/iso-9001-2015.md").exists()
+    assert "[[entity:instituto-ficticio]]" in _leer(wiki, "log.md")
+
+
+def test_agregar_fuente_sin_seccion(tmp_path):
+    p = _pagina(tmp_path, "pages/concepts/c.md", "---\ntype: concept\nname: \"C\"\n---\n# C\n\nProsa.\n")
+    assert wiki_ingest.agregar_fuente(p, "x") is True
+    texto = p.read_text(encoding="utf-8")
+    assert texto.endswith("Prosa.\n\n## Fuentes\n- [[source:x]]\n") and "source_count" not in texto
+    assert wiki_ingest.agregar_fuente(p, "x") is False
+    assert p.read_text(encoding="utf-8") == texto
+
+
+def test_codigo_coincide_con_pagina(tmp_path):
+    wiki = _wiki(tmp_path)
+    _pagina(wiki, "pages/entities/iso-9001-2015.md", "---\ntype: entity\nname: \"Norma de calidad\"\n---\n# N\n")
+    _pagina(wiki, "raw/a.md", "# Guía\nSegún ISO 9001:2015 y otra vez ISO 9001:2015.\n")
+    assert _correr(wiki, "--fuente", "raw/a.md")[0] == 0
+    assert _leer(wiki, "pages/sources/guia.md").count("[[entity:iso-9001-2015]]") == 1
+    assert "[[source:guia]]" in _leer(wiki, "pages/entities/iso-9001-2015.md")
+
+
+def test_patron_invalido(tmp_path):
+    wiki = _wiki(tmp_path)
+    _pagina(wiki, "tools/patrones.txt", "(\n")
+    _pagina(wiki, "raw/a.md", "# Guía\ntexto\n")
+    rc, _, err = _correr(wiki, "--fuente", "raw/a.md")
+    assert rc == 0 and "patrones.txt" in err
+    assert (wiki / "pages/sources/guia.md").exists()
+
+
+def test_nombre_corto_no_enlaza(tmp_path):
+    wiki = _wiki(tmp_path)
+    _pagina(wiki, "pages/entities/en.md", "---\ntype: entity\nname: \"EN\"\n---\n# EN\n")
+    _pagina(wiki, "raw/a.md", "# Guía\nEsto está en el texto.\n")
+    assert _correr(wiki, "--fuente", "raw/a.md")[0] == 0
+    assert "[[entity:en]]" not in _leer(wiki, "pages/sources/guia.md")
