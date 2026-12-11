@@ -93,7 +93,10 @@ python <wiki>/tools/wiki_ingest.py --dir <wiki> --fuente raw/x.md # una fuente
 Es idempotente y usa un archivo de bloqueo, así que puede correr desatendido, por ejemplo con cron:
 `*/15 * * * * python3 -I /srv/wiki/tools/wiki_ingest.py --dir /srv/wiki --pendientes`. Con
 `docintake` instalado convierte además PDF, DOCX y afines a `raw/texto/<nombre>.<ext>.md` sin tocar el
-original. `--simular` muestra lo que haría.
+original. `--simular` muestra lo que haría. Cuando no hay nada que hacer no imprime nada, y un
+archivo que no se pudo convertir se informa una vez (queda en `.wiki_ingest/fallidos.json` hasta que
+cambie). `--pendientes` se niega a correr si alguna página de fuente no tiene `raw:`: en un wiki que ya
+existía, agrégalo primero a las fuentes ingeridas a mano.
 
 **Al abrir un wiki, busca primero las fuentes con `estado: pendiente-redaccion`** y complétalas como
 dice [operations.md](references/operations.md#ingesta-automática).

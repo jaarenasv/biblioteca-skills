@@ -26,7 +26,8 @@ incorporarlo.
    defecto es una fuente a la vez y con el usuario presente; varias fuentes seguidas y sin revisión,
    solo si él lo pide.
 4. **Página de la fuente**: `pages/sources/<slug>.md` con su plantilla; el slug, en kebab-case a partir
-   del título.
+   del título. Lleva siempre `raw: "raw/<archivo>"`: es lo que usa la ingesta automática para no
+   repetir una fuente.
 5. **Entidades y conceptos**: para cada uno que la fuente trate, abrir su página o crearla si falta, y
    reescribir su resumen para que incluya lo nuevo junto con lo anterior. Agregar `[[source:<slug>]]`
    a su lista de fuentes.

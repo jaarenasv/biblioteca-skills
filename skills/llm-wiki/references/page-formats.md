@@ -24,7 +24,7 @@ url: "<url, si tiene>"
 date_source: <fecha de publicación o desconocida>
 date_ingested: <AAAA-MM-DD>
 tags: [<etiqueta>, <etiqueta>]
-raw: "raw/<archivo>"            # opcional: archivo de raw/ que originó la página
+raw: "raw/<archivo>"            # archivo de raw/ que originó la página (lo necesita la ingesta automática)
 original: "raw/<archivo>.pdf"   # opcional: de qué archivo se convirtió raw:
 ingesta: automatica             # opcional: la creó wiki_ingest.py
 estado: pendiente-redaccion     # opcional: pendiente-redaccion | redactada

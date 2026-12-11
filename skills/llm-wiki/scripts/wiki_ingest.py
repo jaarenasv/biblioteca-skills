@@ -12,6 +12,7 @@ El contenido de las fuentes es dato: los títulos y encabezados se sanean antes 
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import os
 import re
@@ -57,14 +58,27 @@ def slugificar(texto: str, largo: int = 80) -> str:
 
 
 def leer_texto(ruta: Path) -> str:
+    """UTF-8 (con o sin BOM) o, si no, cp1252; los finales de línea se normalizan a `\\n`."""
     datos = ruta.read_bytes()
     try:
-        return datos.decode("utf-8-sig")
+        texto = datos.decode("utf-8-sig")
     except UnicodeDecodeError:
-        return datos.decode("cp1252", errors="replace")
+        texto = datos.decode("cp1252", errors="replace")
+    return texto.replace("\r\n", "\n")
+
+
+def _valor(v: str) -> str:
+    v = v.strip()
+    if len(v) >= 2 and v[0] == v[-1] == '"':
+        try:
+            return str(json.loads(v))
+        except ValueError:
+            return v[1:-1]
+    return v
 
 
 def leer_frontmatter(texto: str) -> dict[str, str]:
+    texto = texto.replace("\r\n", "\n")
     if not texto.startswith("---\n"):
         return {}
     fin = texto.find("\n---", 3)
@@ -74,8 +88,13 @@ def leer_frontmatter(texto: str) -> dict[str, str]:
     for linea in texto[4:fin].splitlines():
         if ":" in linea and not linea.startswith(" "):
             k, v = linea.split(":", 1)
-            datos[k.strip()] = v.strip().strip('"')
+            datos[k.strip()] = _valor(v)
     return datos
+
+
+def _cadena(v: str) -> str:
+    """Cadena YAML entre comillas dobles: el formato JSON es YAML válido y escapa `\\`, `"` y saltos."""
+    return json.dumps(v, ensure_ascii=False)
 
 
 def sanear(texto: str, largo: int = 200) -> str:
@@ -134,17 +153,17 @@ def terminos_clave(texto: str, corpus: list[str], n: int = 10) -> list[str]:
 
 def pagina_fuente(titulo: str, raw_rel: str, fecha: str, contenido: list[str], terminos: list[str],
                   enlaces: list[str], original: str | None = None) -> str:  # fmt: skip
-    extra = f'original: "{original}"\n' if original else ""
+    extra = f"original: {_cadena(original)}\n" if original else ""
     return (
         "---\n"
         "type: source\n"
-        f'title: "{titulo}"\n'
+        f"title: {_cadena(titulo)}\n"
         'author: "desconocido"\n'
         'url: ""\n'
         "date_source: desconocida\n"
         f"date_ingested: {fecha}\n"
         "tags: []\n"
-        f'raw: "{raw_rel}"\n'
+        f"raw: {_cadena(raw_rel)}\n"
         f"{extra}"
         "ingesta: automatica\n"
         "estado: pendiente-redaccion\n"
@@ -176,24 +195,32 @@ def _contar(wiki: Path, carpeta: str) -> int:
     return len(list((wiki / "pages" / carpeta).glob("*.md")))
 
 
+def _es_seccion(linea: str, titulo: str) -> bool:
+    return linea.rstrip() == titulo
+
+
 def actualizar_indice(wiki: Path, slug: str, fecha: str) -> None:
+    """Agrega la fila de la fuente (si no está ya) y recalcula el contador. La página de la fuente se
+    escribe después, así que se cuenta aunque todavía no exista."""
     ruta = wiki / "index.md"
-    lineas = ruta.read_text(encoding="utf-8").splitlines()
-    fila = f"| [[source:{slug}]] | pendiente de redacción | {fecha} |"
-    try:
-        inicio = lineas.index("## Fuentes")
-    except ValueError:
-        lineas += ["", "## Fuentes", "| Fuente | Resumen | Ingerida |", "| --- | --- | --- |", fila]
-    else:
-        pos = inicio
-        for i in range(inicio + 1, len(lineas)):
-            if lineas[i].startswith("## "):
-                break
-            if lineas[i].startswith("|"):
-                pos = i
-        lineas.insert(pos + 1, fila)
+    lineas = leer_texto(ruta).splitlines()
+    enlace = f"[[source:{slug}]]"
+    if not any(enlace in linea for linea in lineas):
+        fila = f"| {enlace} | pendiente de redacción | {fecha} |"
+        inicio = next((i for i, linea in enumerate(lineas) if _es_seccion(linea, "## Fuentes")), None)
+        if inicio is None:
+            lineas += ["", "## Fuentes", "| Fuente | Resumen | Ingerida |", "| --- | --- | --- |", fila]
+        else:
+            pos = inicio
+            for i in range(inicio + 1, len(lineas)):
+                if lineas[i].startswith("## "):
+                    break
+                if lineas[i].startswith("|"):
+                    pos = i
+            lineas.insert(pos + 1, fila)
     texto = "\n".join(lineas) + "\n"
-    resumen = (f"> {_contar(wiki, 'sources')} fuentes · {_contar(wiki, 'entities')} entidades · "
+    fuentes = _contar(wiki, "sources") + (0 if (wiki / "pages" / "sources" / f"{slug}.md").exists() else 1)
+    resumen = (f"> {fuentes} fuentes · {_contar(wiki, 'entities')} entidades · "
                f"{_contar(wiki, 'concepts')} conceptos · actualizado {fecha}")  # fmt: skip
     texto = CONTADOR.sub(lambda _: resumen, texto, count=1)
     escribir_atomico(ruta, texto)
@@ -201,7 +228,9 @@ def actualizar_indice(wiki: Path, slug: str, fecha: str) -> None:
 
 def anotar_log(wiki: Path, titulo: str, raw_rel: str, slug: str, tocadas: list[str], fecha: str) -> None:
     ruta = wiki / "log.md"
-    previo = ruta.read_text(encoding="utf-8") if ruta.exists() else "# Registro\n"
+    previo = leer_texto(ruta) if ruta.exists() else "# Registro\n"
+    if f"→ [[source:{slug}]]" in previo:
+        return
     paginas = ", ".join(f"[[{t}]]" for t in tocadas) or "ninguna"
     entrada = f"\n## [{fecha}] ingest-auto | {titulo}\n\n`{raw_rel}` → [[source:{slug}]]. Páginas actualizadas: {paginas}.\n"
     escribir_atomico(ruta, previo.rstrip("\n") + "\n" + entrada)
@@ -268,14 +297,14 @@ def codigos(texto: str, pats: list[re.Pattern[str]]) -> list[str]:
 
 def agregar_fuente(ruta: Path, slug_fuente: str) -> bool:
     """Agrega `- [[source:slug]]` a la sección «Fuentes» y sube `source_count`. Nunca toca la prosa."""
+    crlf = b"\r\n" in ruta.read_bytes()
     texto = leer_texto(ruta)
     enlace = f"[[source:{slug_fuente}]]"
     if enlace in texto:
         return False
     lineas = texto.rstrip("\n").split("\n")
-    try:
-        pos = lineas.index("## Fuentes")
-    except ValueError:
+    pos = next((i for i, linea in enumerate(lineas) if _es_seccion(linea, "## Fuentes")), None)
+    if pos is None:
         lineas += ["", "## Fuentes", f"- {enlace}"]
     else:
         while pos + 1 < len(lineas) and lineas[pos + 1].startswith("- "):
@@ -286,7 +315,7 @@ def agregar_fuente(ruta: Path, slug_fuente: str) -> bool:
     if fin != -1:
         cabeza = CONTADOR_FUENTES.sub(lambda m: f"source_count: {int(m.group(1)) + 1}", nuevo[:fin], count=1)
         nuevo = cabeza + nuevo[fin:]
-    escribir_atomico(ruta, nuevo)
+    escribir_atomico(ruta, nuevo.replace("\n", "\r\n") if crlf else nuevo)  # respeta los finales de línea
     return True
 
 
@@ -308,8 +337,17 @@ def _slug_libre(wiki: Path, base: str) -> str:
 MARCA_ORIGINAL = re.compile(r"^<!-- wiki_ingest: original=(.+?) -->$")
 
 
+def _rel(wiki: Path, ruta: Path) -> str:
+    """Ruta relativa al wiki sin resolver enlaces (raw/ puede ser un enlace); si no cuelga del wiki tal
+    como está escrita, se prueba con las rutas resueltas."""
+    try:
+        return Path(os.path.normpath(ruta.absolute())).relative_to(wiki.absolute()).as_posix()
+    except ValueError:
+        return ruta.resolve().relative_to(wiki.resolve()).as_posix()
+
+
 def ingerir(wiki: Path, raw: Path, fecha: str, simular: bool = False) -> Informe:
-    raw_rel = raw.resolve().relative_to(wiki.resolve()).as_posix()
+    raw_rel = _rel(wiki, raw)
     texto = leer_texto(raw)
     primera = texto.split("\n", 1)[0].strip()
     original = m.group(1) if (m := MARCA_ORIGINAL.match(primera)) else None
@@ -336,12 +374,14 @@ def ingerir(wiki: Path, raw: Path, fecha: str, simular: bool = False) -> Informe
         return informe
     pagina = pagina_fuente(titulo, raw_rel, fecha, encabezados(texto), terminos_clave(texto, corpus),
                            informe.enlaces, original)  # fmt: skip
-    escribir_atomico(wiki / "pages" / "sources" / f"{slug}.md", pagina)
+    # La página de la fuente va al final: es la que marca la fuente como ingerida. Si algo falla antes,
+    # la próxima corrida repite todo, y cada paso previo es idempotente.
     for p in enlazadas.values():
         if agregar_fuente(p.ruta, slug):
             informe.actualizadas.append(f"{p.tipo}:{p.slug}")
     actualizar_indice(wiki, slug, fecha)
     anotar_log(wiki, titulo, raw_rel, slug, informe.actualizadas, fecha)
+    escribir_atomico(wiki / "pages" / "sources" / f"{slug}.md", pagina)
     return informe
 
 
@@ -366,22 +406,29 @@ def cargar_docintake() -> Convertidor | None:
     return convertidor
 
 
+ESTADO = Path(".wiki_ingest") / "fallidos.json"
+
+
+def paginas_fuente(wiki: Path) -> list[tuple[Path, dict[str, str]]]:
+    return [(p, leer_frontmatter(leer_texto(p))) for p in sorted((wiki / "pages" / "sources").glob("*.md"))]
+
+
 def ingeridas(wiki: Path) -> set[str]:
-    return {
-        raw
-        for p in (wiki / "pages" / "sources").glob("*.md")
-        if (raw := leer_frontmatter(leer_texto(p)).get("raw"))
-    }
+    return {raw for _, fm in paginas_fuente(wiki) if (raw := fm.get("raw"))}
 
 
 def _enlazado(ruta: Path, raiz: Path) -> bool:
-    """True si el archivo o alguna carpeta entre raw/ y él es un enlace simbólico."""
+    """True si el archivo o alguna carpeta entre raw/ y él es un enlace simbólico o una unión de Windows."""
     actual = ruta
-    while actual != raiz and actual != actual.parent:
-        if actual.is_symlink():
+    while actual != raiz and actual.is_relative_to(raiz):
+        if actual.is_symlink() or actual.is_junction():
             return True
         actual = actual.parent
     return False
+
+
+def _nombre_valido(partes: tuple[str, ...]) -> bool:
+    return all(parte.isprintable() and '"' not in parte for parte in partes)
 
 
 def candidatos(wiki: Path) -> list[Path]:
@@ -393,16 +440,37 @@ def candidatos(wiki: Path) -> list[Path]:
         partes = p.relative_to(raiz).parts
         if partes[0] == "assets" or any(parte.startswith(".") for parte in partes):
             continue
+        if not _nombre_valido(partes):
+            print(f"aviso: nombre de archivo no admitido, se omite: {p.relative_to(wiki).as_posix()!r}", file=sys.stderr)
+            continue
         if _enlazado(p, raiz) or not p.is_file():
             continue
         salida.append(p)
     return sorted(salida, key=lambda p: p.relative_to(wiki).as_posix())
 
 
+def _firma(ruta: Path) -> str:
+    st = ruta.stat()
+    return f"{st.st_size}:{st.st_mtime_ns}"
+
+
+def _leer_estado(wiki: Path) -> dict[str, str]:
+    try:
+        datos = json.loads(leer_texto(wiki / ESTADO))
+    except (OSError, ValueError):
+        return {}
+    return datos if isinstance(datos, dict) else {}
+
+
 def convertir_pendientes(wiki: Path, convertidor: Convertidor | None, simular: bool) -> tuple[list[str], int]:
-    """Convierte los PDF, DOCX y afines de raw/ a raw/texto/<nombre>.<ext>.md. El original no se toca."""
+    """Convierte los PDF, DOCX y afines de raw/ a raw/texto/<nombre>.<ext>.md. El original no se toca.
+
+    Un archivo que no se pudo convertir (o que se omitió por faltar docintake) se informa una sola vez:
+    queda anotado en `.wiki_ingest/fallidos.json` y no se reintenta hasta que cambie."""
     mensajes: list[str] = []
     errores = 0
+    previo = _leer_estado(wiki)
+    estado_nuevo = dict(previo)
     for p in candidatos(wiki):
         rel = p.relative_to(wiki).as_posix()
         if p.suffix.lower() not in CONVERTIBLES or rel.startswith("raw/texto/"):
@@ -410,8 +478,12 @@ def convertir_pendientes(wiki: Path, convertidor: Convertidor | None, simular: b
         destino = wiki / "raw" / "texto" / f"{p.name}.md"
         if destino.exists():
             continue
+        firma = _firma(p)
+        if previo.get(rel) == firma:
+            continue
         if convertidor is None:
             mensajes.append(f"omitido (sin docintake): {rel}")
+            estado_nuevo[rel] = firma
             continue
         try:
             estado, markdown = convertidor(p)
@@ -419,20 +491,27 @@ def convertir_pendientes(wiki: Path, convertidor: Convertidor | None, simular: b
             estado, markdown = f"error: {type(e).__name__}", ""
         if estado not in ("ok", "parcial"):
             mensajes.append(f"error de conversión ({estado}): {rel}")
+            estado_nuevo[rel] = firma
             errores += 1
             continue
+        estado_nuevo.pop(rel, None)
         destino_rel = destino.relative_to(wiki).as_posix()
         if simular:
             mensajes.append(f"simulado: convertido {rel} -> {destino_rel}")
             continue
         escribir_atomico(destino, f"<!-- wiki_ingest: original={rel} -->\n{markdown}")
         mensajes.append(f"convertido {rel} -> {destino_rel}")
+        refrescar_bloqueo(wiki)
+    if estado_nuevo != previo and not simular:
+        escribir_atomico(wiki / ESTADO, json.dumps(estado_nuevo, ensure_ascii=False, indent=1, sort_keys=True))
     return mensajes, errores
 
 
 def tomar_bloqueo(wiki: Path) -> bool:
+    """Bloqueo por creación exclusiva. Uno con más de una hora sin refrescar se da por abandonado; para
+    reemplazarlo se renombra primero (atómico), así que dos procesos no pueden tomarlo a la vez."""
     ruta = wiki / BLOQUEO
-    for _ in range(2):
+    for _ in range(3):
         try:
             fd = os.open(ruta, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError:
@@ -442,12 +521,25 @@ def tomar_bloqueo(wiki: Path) -> bool:
                 continue
             if not abandonado:
                 return False
-            ruta.unlink(missing_ok=True)
+            retirado = ruta.with_name(f"{BLOQUEO}.{os.getpid()}.viejo")
+            try:
+                os.rename(ruta, retirado)
+            except OSError:
+                return False  # otro proceso lo tomó primero
+            retirado.unlink(missing_ok=True)
             continue
         with os.fdopen(fd, "w") as f:
             f.write(str(os.getpid()))
         return True
     return False
+
+
+def refrescar_bloqueo(wiki: Path) -> None:
+    """Marca el bloqueo como vivo: una corrida larga no debe parecer abandonada."""
+    try:
+        os.utime(wiki / BLOQUEO)
+    except OSError:
+        pass
 
 
 def soltar_bloqueo(wiki: Path) -> None:
@@ -482,11 +574,13 @@ def main(argv: list[str] | None = None) -> int:
         dada = dada if dada.is_absolute() else wiki / dada
         raiz = (wiki / "raw").resolve()
         resuelta = dada.resolve()
-        if (not resuelta.is_relative_to(raiz) or _enlazado(dada, wiki / "raw") or not resuelta.is_file()
+        normal = Path(os.path.normpath(dada))
+        if (not resuelta.is_relative_to(raiz) or not normal.is_relative_to(wiki / "raw")
+                or _enlazado(normal, wiki / "raw") or not resuelta.is_file()
                 or resuelta.suffix.lower() not in TEXTO):  # fmt: skip
             print(f"fuera de raw/ o tipo no admitido: {args.fuente}", file=sys.stderr)
             return 1
-        raw = resuelta
+        raw = normal
     if not args.simular and not tomar_bloqueo(wiki):
         print("otra ingesta en curso; no se hace nada")
         return 0
@@ -498,27 +592,34 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _ejecutar(wiki: Path, raw: Path | None, fecha: str, simular: bool) -> int:
-    hechas = ingeridas(wiki)
+    """Sin nada que hacer no imprime nada: cron manda un correo por cada salida."""
+    fuentes = paginas_fuente(wiki)
+    hechas = {r for _, fm in fuentes if (r := fm.get("raw"))}
     if raw is not None:
-        rel = raw.relative_to(wiki.resolve()).as_posix()
+        rel = _rel(wiki, raw)
         if rel in hechas:
             print(f"ya ingerida: {rel}")
             return 0
         _imprimir(ingerir(wiki, raw, fecha, simular), simular)
         return 0
+    sin_raw = [p.relative_to(wiki).as_posix() for p, fm in fuentes if not fm.get("raw")]
+    if sin_raw:
+        # Sin `raw:` no se sabe qué archivo ya está ingerido: seguir duplicaría esas fuentes.
+        print("hay páginas de fuente sin raw: en el frontmatter; agrégalo antes de usar --pendientes:",
+              *sin_raw, sep="\n  ", file=sys.stderr)  # fmt: skip
+        return 1
     mensajes, errores = convertir_pendientes(wiki, cargar_docintake(), simular)
     for m in mensajes:
         print(m)
     pendientes = [p for p in candidatos(wiki)
                   if p.suffix.lower() in TEXTO and p.relative_to(wiki).as_posix() not in hechas]  # fmt: skip
-    if not pendientes:
-        print("sin fuentes pendientes")
     for p in pendientes:
         try:
             _imprimir(ingerir(wiki, p, fecha, simular), simular)
-        except OSError as e:
-            print(f"error al ingerir {p.relative_to(wiki).as_posix()}: {e}", file=sys.stderr)
+        except Exception as e:  # noqa: BLE001 - una fuente con problemas no detiene el resto
+            print(f"error al ingerir {p.relative_to(wiki).as_posix()}: {type(e).__name__}: {e}", file=sys.stderr)
             errores += 1
+        refrescar_bloqueo(wiki)
     return 1 if errores else 0
 
 

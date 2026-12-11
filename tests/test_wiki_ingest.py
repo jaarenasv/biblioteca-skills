@@ -210,7 +210,7 @@ def test_pendientes_idempotente(tmp_path):
     assert out.count("ingerida ") == 2
     foto = _foto(wiki)
     rc, out, _ = _correr(wiki, "--pendientes")
-    assert rc == 0 and "sin fuentes pendientes" in out
+    assert rc == 0 and out == ""
     assert _foto(wiki) == foto
     assert len(list((wiki / "pages/sources").glob("*.md"))) == 2
 
@@ -242,7 +242,7 @@ def test_omite_symlink(tmp_path):
     except OSError:
         pytest.skip("sin permiso para crear enlaces simbólicos")
     rc, out, _ = _correr(wiki, "--pendientes")
-    assert rc == 0 and "sin fuentes pendientes" in out
+    assert rc == 0 and out == ""
     rc, _, err = _correr(wiki, "--fuente", "raw/enlace.md")
     assert rc == 1 and "fuera de raw/" in err
 
@@ -293,6 +293,86 @@ def test_conversion_fallida(tmp_path):
 
 def test_cargar_docintake():
     assert callable(wiki_ingest.cargar_docintake())
+
+
+def test_revision_paginas_sin_raw_bloquean_pendientes(tmp_path):  # hallazgo 1
+    wiki = _wiki(tmp_path)
+    _pagina(wiki, "pages/sources/manual.md", "---\ntype: source\ntitle: \"Manual\"\n---\n# Manual\n")
+    _pagina(wiki, "raw/a.md", "# A\ntexto")
+    foto = _foto(wiki)
+    rc, _, err = _correr(wiki, "--pendientes")
+    assert rc == 1 and "sin raw:" in err and "pages/sources/manual.md" in err
+    assert _foto(wiki) == foto
+
+
+def test_revision_crlf(tmp_path):  # hallazgo 2
+    wiki = _wiki(tmp_path)
+    ent = _pagina(wiki, "pages/entities/instituto-ficticio.md", ENTIDAD.replace("\n", "\r\n").encode("utf-8"))
+    _pagina(wiki, "raw/a.md", "# Guía\nEl Instituto Ficticio dice algo.\n")
+    assert _correr(wiki, "--pendientes")[0] == 0
+    datos = ent.read_bytes()
+    assert datos.count(b"## Fuentes") == 1 and b"source_count: 2" in datos
+    assert b"\n" not in datos.replace(b"\r\n", b"")
+    fuente = wiki / "pages/sources/guia.md"
+    fuente.write_bytes(fuente.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    rc, out, _ = _correr(wiki, "--pendientes")
+    assert rc == 0 and out == ""
+    assert ent.read_bytes() == datos
+
+
+def test_revision_frontmatter_escapado(tmp_path):  # hallazgo 3
+    wiki = _wiki(tmp_path)
+    _pagina(wiki, "raw/a.md", "# Cuatro\\\ntexto\n")
+    assert _correr(wiki, "--fuente", "raw/a.md")[0] == 0
+    [pagina] = (wiki / "pages/sources").glob("*.md")
+    texto = pagina.read_text(encoding="utf-8")
+    assert 'title: "Cuatro\\\\"' in texto
+    assert wiki_ingest.leer_frontmatter(texto)["title"] == "Cuatro\\"
+    _pagina(wiki, "raw/b.md", "<!-- wiki_ingest: original=x\"\ny: z -->\n# B\n")
+    assert _correr(wiki, "--fuente", "raw/b.md")[0] == 0
+    assert "\ny: z" not in _leer(wiki, "pages/sources/b.md").split("\n---", 1)[0]
+
+
+def test_revision_bloqueo_se_refresca(tmp_path):  # hallazgo 4
+    wiki = _wiki(tmp_path)
+    assert wiki_ingest.tomar_bloqueo(wiki)
+    lock = wiki / ".wiki_ingest.lock"
+    viejo = time.time() - 7200
+    os.utime(lock, (viejo, viejo))
+    wiki_ingest.refrescar_bloqueo(wiki)
+    assert time.time() - lock.stat().st_mtime < 60
+    assert not wiki_ingest.tomar_bloqueo(wiki)
+    wiki_ingest.soltar_bloqueo(wiki)
+
+
+def test_revision_fallo_de_conversion_no_se_repite(tmp_path):  # hallazgo 5
+    wiki = _wiki(tmp_path)
+    pdf = _pagina(wiki, "raw/n.pdf", b"%PDF")
+    llamadas = []
+
+    def falla(p):
+        llamadas.append(p)
+        return "requiere_ocr", ""
+
+    assert wiki_ingest.convertir_pendientes(wiki, falla, False)[1] == 1
+    assert wiki_ingest.convertir_pendientes(wiki, falla, False) == ([], 0)
+    assert wiki_ingest.convertir_pendientes(wiki, None, False) == ([], 0)
+    assert len(llamadas) == 1
+    pdf.write_bytes(b"%PDF cambiado")
+    assert wiki_ingest.convertir_pendientes(wiki, falla, False)[1] == 1
+    assert len(llamadas) == 2
+
+
+def test_revision_indice_y_log_no_utf8_y_sin_duplicar(tmp_path):  # hallazgo 6
+    wiki = _wiki(tmp_path)
+    (wiki / "index.md").write_bytes(INDICE.replace("Índice", "Índice ñ").encode("cp1252"))
+    _pagina(wiki, "raw/a.md", "# A\ntexto")
+    rc, _, err = _correr(wiki, "--pendientes")
+    assert rc == 0, err
+    wiki_ingest.actualizar_indice(wiki, "a", FECHA)
+    wiki_ingest.anotar_log(wiki, "A", "raw/a.md", "a", [], FECHA)
+    assert _leer(wiki, "index.md").count("[[source:a]]") == 1
+    assert _leer(wiki, "log.md").count("[[source:a]]") == 1
 
 
 def test_documentado():
