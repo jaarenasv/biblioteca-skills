@@ -17,8 +17,10 @@ import os
 import re
 import sys
 import tempfile
+import time
 import unicodedata
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -303,9 +305,14 @@ def _slug_libre(wiki: Path, base: str) -> str:
     return slug
 
 
+MARCA_ORIGINAL = re.compile(r"^<!-- wiki_ingest: original=(.+?) -->$")
+
+
 def ingerir(wiki: Path, raw: Path, fecha: str, simular: bool = False) -> Informe:
     raw_rel = raw.resolve().relative_to(wiki.resolve()).as_posix()
     texto = leer_texto(raw)
+    primera = texto.split("\n", 1)[0].strip()
+    original = m.group(1) if (m := MARCA_ORIGINAL.match(primera)) else None
     titulo = titulo_de(texto, raw)
     slug = _slug_libre(wiki, slugificar(titulo))
     corpus = [leer_texto(p) for p in sorted((wiki / "pages").rglob("*.md"))] if (wiki / "pages").is_dir() else []
@@ -327,7 +334,8 @@ def ingerir(wiki: Path, raw: Path, fecha: str, simular: bool = False) -> Informe
             informe.enlaces.append(f"[[entity:{slug_codigo}]]")
     if simular:
         return informe
-    pagina = pagina_fuente(titulo, raw_rel, fecha, encabezados(texto), terminos_clave(texto, corpus), informe.enlaces)
+    pagina = pagina_fuente(titulo, raw_rel, fecha, encabezados(texto), terminos_clave(texto, corpus),
+                           informe.enlaces, original)  # fmt: skip
     escribir_atomico(wiki / "pages" / "sources" / f"{slug}.md", pagina)
     for p in enlazadas.values():
         if agregar_fuente(p.ruta, slug):
@@ -335,6 +343,115 @@ def ingerir(wiki: Path, raw: Path, fecha: str, simular: bool = False) -> Informe
     actualizar_indice(wiki, slug, fecha)
     anotar_log(wiki, titulo, raw_rel, slug, informe.actualizadas, fecha)
     return informe
+
+
+TEXTO = {".md", ".txt"}
+CONVERTIBLES = {".pdf", ".docx", ".xlsx", ".pptx", ".html", ".htm", ".eml", ".csv"}
+Convertidor = Callable[[Path], tuple[str, str]]
+BLOQUEO = ".wiki_ingest.lock"
+BLOQUEO_ABANDONADO_S = 3600
+
+
+def cargar_docintake() -> Convertidor | None:
+    """`docintake` es opcional: si no está instalado, los PDF y DOCX de raw/ se informan como omitidos."""
+    try:
+        from docintake import convertir
+    except ImportError:
+        return None
+
+    def convertidor(ruta: Path) -> tuple[str, str]:
+        r = convertir(ruta, ruta.name)
+        return r.estado, r.markdown
+
+    return convertidor
+
+
+def ingeridas(wiki: Path) -> set[str]:
+    return {
+        raw
+        for p in (wiki / "pages" / "sources").glob("*.md")
+        if (raw := leer_frontmatter(leer_texto(p)).get("raw"))
+    }
+
+
+def _enlazado(ruta: Path, raiz: Path) -> bool:
+    """True si el archivo o alguna carpeta entre raw/ y él es un enlace simbólico."""
+    actual = ruta
+    while actual != raiz and actual != actual.parent:
+        if actual.is_symlink():
+            return True
+        actual = actual.parent
+    return False
+
+
+def candidatos(wiki: Path) -> list[Path]:
+    raiz = wiki / "raw"
+    if not raiz.is_dir():
+        return []
+    salida = []
+    for p in raiz.rglob("*"):
+        partes = p.relative_to(raiz).parts
+        if partes[0] == "assets" or any(parte.startswith(".") for parte in partes):
+            continue
+        if _enlazado(p, raiz) or not p.is_file():
+            continue
+        salida.append(p)
+    return sorted(salida, key=lambda p: p.relative_to(wiki).as_posix())
+
+
+def convertir_pendientes(wiki: Path, convertidor: Convertidor | None, simular: bool) -> tuple[list[str], int]:
+    """Convierte los PDF, DOCX y afines de raw/ a raw/texto/<nombre>.<ext>.md. El original no se toca."""
+    mensajes: list[str] = []
+    errores = 0
+    for p in candidatos(wiki):
+        rel = p.relative_to(wiki).as_posix()
+        if p.suffix.lower() not in CONVERTIBLES or rel.startswith("raw/texto/"):
+            continue
+        destino = wiki / "raw" / "texto" / f"{p.name}.md"
+        if destino.exists():
+            continue
+        if convertidor is None:
+            mensajes.append(f"omitido (sin docintake): {rel}")
+            continue
+        try:
+            estado, markdown = convertidor(p)
+        except Exception as e:  # noqa: BLE001 - un archivo que no se convierte no detiene el resto
+            estado, markdown = f"error: {type(e).__name__}", ""
+        if estado not in ("ok", "parcial"):
+            mensajes.append(f"error de conversión ({estado}): {rel}")
+            errores += 1
+            continue
+        destino_rel = destino.relative_to(wiki).as_posix()
+        if simular:
+            mensajes.append(f"simulado: convertido {rel} -> {destino_rel}")
+            continue
+        escribir_atomico(destino, f"<!-- wiki_ingest: original={rel} -->\n{markdown}")
+        mensajes.append(f"convertido {rel} -> {destino_rel}")
+    return mensajes, errores
+
+
+def tomar_bloqueo(wiki: Path) -> bool:
+    ruta = wiki / BLOQUEO
+    for _ in range(2):
+        try:
+            fd = os.open(ruta, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            try:
+                abandonado = time.time() - ruta.stat().st_mtime > BLOQUEO_ABANDONADO_S
+            except FileNotFoundError:
+                continue
+            if not abandonado:
+                return False
+            ruta.unlink(missing_ok=True)
+            continue
+        with os.fdopen(fd, "w") as f:
+            f.write(str(os.getpid()))
+        return True
+    return False
+
+
+def soltar_bloqueo(wiki: Path) -> None:
+    (wiki / BLOQUEO).unlink(missing_ok=True)
 
 
 def construir_parser() -> argparse.ArgumentParser:
@@ -359,11 +476,50 @@ def main(argv: list[str] | None = None) -> int:
     if not (wiki / "index.md").is_file():
         print(f"no es un wiki: falta index.md en {wiki}", file=sys.stderr)
         return 1
+    raw = None
     if args.fuente:
-        raw = Path(args.fuente)
-        raw = raw if raw.is_absolute() else wiki / raw
-        _imprimir(ingerir(wiki, raw, args.fecha, args.simular), args.simular)
-    return 0
+        dada = Path(args.fuente)
+        dada = dada if dada.is_absolute() else wiki / dada
+        raiz = (wiki / "raw").resolve()
+        resuelta = dada.resolve()
+        if (not resuelta.is_relative_to(raiz) or _enlazado(dada, wiki / "raw") or not resuelta.is_file()
+                or resuelta.suffix.lower() not in TEXTO):  # fmt: skip
+            print(f"fuera de raw/ o tipo no admitido: {args.fuente}", file=sys.stderr)
+            return 1
+        raw = resuelta
+    if not args.simular and not tomar_bloqueo(wiki):
+        print("otra ingesta en curso; no se hace nada")
+        return 0
+    try:
+        return _ejecutar(wiki, raw, args.fecha, args.simular)
+    finally:
+        if not args.simular:
+            soltar_bloqueo(wiki)
+
+
+def _ejecutar(wiki: Path, raw: Path | None, fecha: str, simular: bool) -> int:
+    hechas = ingeridas(wiki)
+    if raw is not None:
+        rel = raw.relative_to(wiki.resolve()).as_posix()
+        if rel in hechas:
+            print(f"ya ingerida: {rel}")
+            return 0
+        _imprimir(ingerir(wiki, raw, fecha, simular), simular)
+        return 0
+    mensajes, errores = convertir_pendientes(wiki, cargar_docintake(), simular)
+    for m in mensajes:
+        print(m)
+    pendientes = [p for p in candidatos(wiki)
+                  if p.suffix.lower() in TEXTO and p.relative_to(wiki).as_posix() not in hechas]  # fmt: skip
+    if not pendientes:
+        print("sin fuentes pendientes")
+    for p in pendientes:
+        try:
+            _imprimir(ingerir(wiki, p, fecha, simular), simular)
+        except OSError as e:
+            print(f"error al ingerir {p.relative_to(wiki).as_posix()}: {e}", file=sys.stderr)
+            errores += 1
+    return 1 if errores else 0
 
 
 if __name__ == "__main__":

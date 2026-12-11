@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
+import pytest
 import wiki_ingest
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -194,3 +197,99 @@ def test_nombre_corto_no_enlaza(tmp_path):
     _pagina(wiki, "raw/a.md", "# Guía\nEsto está en el texto.\n")
     assert _correr(wiki, "--fuente", "raw/a.md")[0] == 0
     assert "[[entity:en]]" not in _leer(wiki, "pages/sources/guia.md")
+
+
+def test_pendientes_idempotente(tmp_path):
+    wiki = _wiki(tmp_path)
+    _pagina(wiki, "raw/a.md", "# A\ntexto")
+    _pagina(wiki, "raw/b.txt", "texto b")
+    _pagina(wiki, "raw/assets/c.md", "# imagen")
+    _pagina(wiki, "raw/otro.bin", "x")
+    rc, out, err = _correr(wiki, "--pendientes")
+    assert rc == 0, err
+    assert out.count("ingerida ") == 2
+    foto = _foto(wiki)
+    rc, out, _ = _correr(wiki, "--pendientes")
+    assert rc == 0 and "sin fuentes pendientes" in out
+    assert _foto(wiki) == foto
+    assert len(list((wiki / "pages/sources").glob("*.md"))) == 2
+
+
+def test_fuente_ya_ingerida(tmp_path):
+    wiki = _wiki(tmp_path)
+    _pagina(wiki, "raw/a.md", "# A\ntexto")
+    assert _correr(wiki, "--fuente", "raw/a.md")[0] == 0
+    foto = _foto(wiki)
+    rc, out, _ = _correr(wiki, "--fuente", "raw/a.md")
+    assert rc == 0 and "ya ingerida: raw/a.md" in out
+    assert _foto(wiki) == foto
+
+
+def test_fuente_fuera_de_raw(tmp_path):
+    wiki = _wiki(tmp_path)
+    _pagina(tmp_path, "fuera.md", "# Secreto\n")
+    for ruta in ("../fuera.md", "index.md"):
+        rc, _, err = _correr(wiki, "--fuente", ruta)
+        assert rc == 1 and "fuera de raw/" in err
+    assert not (wiki / "pages/sources").exists()
+
+
+def test_omite_symlink(tmp_path):
+    wiki = _wiki(tmp_path)
+    fuera = _pagina(tmp_path, "fuera.md", "# Secreto\n")
+    try:
+        os.symlink(fuera, wiki / "raw" / "enlace.md")
+    except OSError:
+        pytest.skip("sin permiso para crear enlaces simbólicos")
+    rc, out, _ = _correr(wiki, "--pendientes")
+    assert rc == 0 and "sin fuentes pendientes" in out
+    rc, _, err = _correr(wiki, "--fuente", "raw/enlace.md")
+    assert rc == 1 and "fuera de raw/" in err
+
+
+def test_bloqueo(tmp_path):
+    wiki = _wiki(tmp_path)
+    _pagina(wiki, "raw/a.md", "# A\n")
+    lock = _pagina(wiki, ".wiki_ingest.lock", "123")
+    rc, out, _ = _correr(wiki, "--pendientes")
+    assert rc == 0 and "otra ingesta en curso" in out
+    assert not (wiki / "pages/sources").exists()
+    viejo = time.time() - 7200
+    os.utime(lock, (viejo, viejo))
+    rc, out, err = _correr(wiki, "--pendientes")
+    assert rc == 0 and "ingerida raw/a.md" in out, err
+    assert not lock.exists()
+
+
+def test_convierte_con_convertidor(tmp_path):
+    wiki = _wiki(tmp_path)
+    original = _pagina(wiki, "raw/n.pdf", b"%PDF-1.4 falso")
+    mensajes, errores = wiki_ingest.convertir_pendientes(wiki, lambda p: ("ok", "# Norma\nTexto"), False)
+    assert errores == 0 and any("raw/texto/n.pdf.md" in m for m in mensajes)
+    convertido = wiki / "raw/texto/n.pdf.md"
+    assert convertido.read_text(encoding="utf-8").splitlines()[0] == "<!-- wiki_ingest: original=raw/n.pdf -->"
+    assert original.read_bytes() == b"%PDF-1.4 falso"
+    assert wiki_ingest.convertir_pendientes(wiki, lambda p: ("ok", "otro"), False) == ([], 0)
+    wiki_ingest.ingerir(wiki, convertido, FECHA)
+    pag = _leer(wiki, "pages/sources/norma.md")
+    assert wiki_ingest.leer_frontmatter(pag)["original"] == "raw/n.pdf"
+
+
+def test_sin_docintake(tmp_path):
+    wiki = _wiki(tmp_path)
+    _pagina(wiki, "raw/n.pdf", b"%PDF")
+    mensajes, errores = wiki_ingest.convertir_pendientes(wiki, None, False)
+    assert mensajes == ["omitido (sin docintake): raw/n.pdf"] and errores == 0
+    assert not (wiki / "raw/texto").exists()
+
+
+def test_conversion_fallida(tmp_path):
+    wiki = _wiki(tmp_path)
+    _pagina(wiki, "raw/n.pdf", b"%PDF")
+    mensajes, errores = wiki_ingest.convertir_pendientes(wiki, lambda p: ("requiere_ocr", ""), False)
+    assert errores == 1 and "requiere_ocr" in mensajes[0]
+    assert not (wiki / "raw/texto").exists()
+
+
+def test_cargar_docintake():
+    assert callable(wiki_ingest.cargar_docintake())
