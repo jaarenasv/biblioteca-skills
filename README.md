@@ -14,6 +14,8 @@ Two agent skills for [Claude Code](https://docs.claude.com/en/docs/claude-code) 
 - **`llm-wiki`** builds and maintains a persistent, interlinked Markdown knowledge base from the sources
   you provide. It implements the
   [LLM Wiki pattern described by Andrej Karpathy](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f).
+  Its `wiki_ingest.py` script does the mechanical part of ingestion without an LLM, so new sources can
+  be indexed unattended and written up later.
 
 `biblioteca` produces the Markdown that `llm-wiki` ingests; `llm-wiki` also works on its own. The skills'
 instructions, commands and messages are in Spanish; their descriptions are bilingual, so they trigger on

@@ -293,3 +293,11 @@ def test_conversion_fallida(tmp_path):
 
 def test_cargar_docintake():
     assert callable(wiki_ingest.cargar_docintake())
+
+
+def test_documentado():
+    skill = (RAIZ / "skills/llm-wiki/SKILL.md").read_text(encoding="utf-8")
+    ops = (RAIZ / "skills/llm-wiki/references/operations.md").read_text(encoding="utf-8")
+    assert "scripts/wiki_ingest.py" in skill and "tools/wiki_ingest.py" in skill and "pendiente-redaccion" in skill
+    assert "## Ingesta automática" in ops and "pendiente-redaccion" in ops
+    assert "wiki_ingest.py" in (RAIZ / "CHANGELOG.md").read_text(encoding="utf-8")

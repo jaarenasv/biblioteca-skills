@@ -3,6 +3,7 @@
 Contenido:
 
 - [Ingesta de una fuente](#ingesta)
+- [Ingesta automática](#ingesta-automática)
 - [Consulta](#consulta)
 - [Revisión (lint)](#revisión)
 - [Fuentes que no son texto](#fuentes-que-no-son-texto)
@@ -42,6 +43,31 @@ al wiki.
 
 ---
 
+## Ingesta automática
+
+`tools/wiki_ingest.py` (ver SKILL.md) hace sin LLM los pasos mecánicos de la ingesta y deja la página
+de la fuente con `ingesta: automatica` y `estado: pendiente-redaccion`.
+
+**Excepción al paso 3:** el modo desatendido no acuerda con el usuario qué destacar. Ese acuerdo se
+hace al completar la ingesta, si el usuario está presente; si no, el agente elige y lo dice en el
+registro.
+
+Para completar una fuente pendiente:
+
+1. **Leer la fuente entera** (`raw:` en el frontmatter; `original:` dice de qué archivo se convirtió).
+2. **Redactar** en su página «En breve», «Puntos clave», «Citas» y «Notas y contradicciones»,
+   reemplazando cada `_pendiente de redacción._`. Se conservan «Contenido», «Términos clave», los
+   enlaces y los campos `raw:` y `original:`.
+3. **Entidades y conceptos** (paso 5 de la ingesta): el script ya les agregó la fuente; falta integrar
+   lo nuevo en su prosa y crear las páginas de los enlaces que todavía no existen y valgan la pena.
+4. **Contradicciones y síntesis** (pasos 6 y 7).
+5. Cambiar a `estado: redactada`, reemplazar en `index.md` el «pendiente de redacción» por el resumen
+   de una línea y anotar `## [AAAA-MM-DD] ingest | <título> (completa ingest-auto)`.
+
+Una fuente pendiente ya sirve para buscar y citar; completarla es opcional y puede esperar.
+
+---
+
 ## Consulta
 
 Se activa con cualquier pregunta sobre lo que contiene el wiki.
@@ -73,7 +99,8 @@ Qué mirar:
 - temas que aparecen en varias páginas y no tienen la suya;
 - páginas relacionadas que no se enlazan entre sí;
 - datos que faltan y que una búsqueda web podría completar (se propone y se pregunta antes);
-- preguntas que valdría la pena investigar y fuentes que convendría conseguir.
+- preguntas que valdría la pena investigar y fuentes que convendría conseguir;
+- fuentes que siguen en `estado: pendiente-redaccion`.
 
 Se cierra con `## [AAAA-MM-DD] lint | <resumen>` en el registro.
 

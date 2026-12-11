@@ -29,7 +29,11 @@ synthesis.md          estado actual del conocimiento
 index.md              lista de todo el wiki
 log.md                registro de lo hecho
 tools/wiki_search.py  buscador BM25 local
+tools/wiki_ingest.py  ingesta mecánica sin LLM (deja las fuentes en estado: pendiente-redaccion)
 ```
+
+Las fuentes con `estado: pendiente-redaccion` entraron por la ingesta automática: ya se pueden buscar
+y citar, y falta redactarlas e integrarlas. Se revisan al abrir el wiki.
 
 ## Convenciones
 

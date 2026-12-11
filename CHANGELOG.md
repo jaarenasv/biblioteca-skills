@@ -16,6 +16,10 @@ First public release.
 - Optional classifier: any OpenAI-compatible endpoint, with a warning when the host is not local.
 - `llm-wiki` skill, an implementation of Andrej Karpathy's LLM Wiki pattern, with an accent-insensitive
   local search script.
+- `llm-wiki`: `wiki_ingest.py`, an LLM-free ingestion script (standard library only) that creates the
+  source page, links existing entities, concepts and standard codes, and updates the index and log,
+  leaving the page as `pendiente-redaccion` for an agent to write up later. Idempotent and lock-guarded
+  for cron; converts PDF/DOCX through docintake when it is installed.
 
 ### Not included
 

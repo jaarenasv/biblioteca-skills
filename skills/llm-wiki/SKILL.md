@@ -31,6 +31,7 @@ antes de actuar. No supongas la carpeta actual ni crees el wiki en otro lugar.
 | «ingiere o procesa esta fuente», o deja un archivo en `raw/` | **Ingesta** |
 | una pregunta sobre lo que contiene el wiki | **Consulta** |
 | «revisa el wiki», «health-check», «lint» | **Revisión** |
+| hay fuentes con `estado: pendiente-redaccion` | **Completar ingesta automática** |
 
 El paso a paso de ingesta, consulta y revisión está en
 [references/operations.md](references/operations.md), y las plantillas de cada página en
@@ -54,13 +55,13 @@ Cuando la carpeta no existe o no tiene `index.md`:
    ├── pages/sources/
    ├── pages/entities/
    ├── pages/concepts/
-   └── tools/wiki_search.py
+   └── tools/               wiki_search.py y wiki_ingest.py
    ```
 
 3. Copia `assets/schema-template.md` de esta skill a `<wiki>/CLAUDE.md` y a `<wiki>/AGENTS.md`,
    reemplazando `{{TOPIC}}`, `{{GOAL}}`, `{{CREATED}}` y `{{TODAY}}`. Los dos archivos quedan iguales.
-4. Copia `scripts/wiki_search.py` a `<wiki>/tools/`, para que el wiki funcione aunque la skill no esté
-   instalada.
+4. Copia `scripts/wiki_search.py` y `scripts/wiki_ingest.py` a `<wiki>/tools/`, para que el wiki
+   funcione aunque la skill no esté instalada.
 5. Crea `index.md`, `synthesis.md` y `log.md` con sus plantillas y anota `## [fecha] bootstrap | <tema>`
    en el registro. Copia también `assets/markdownlint.json` a `<wiki>/.markdownlint.json` (desactiva
    reglas de estilo que solo meten ruido en una bóveda de Obsidian).
@@ -75,6 +76,27 @@ Cuando la carpeta no existe o no tiene `index.md`:
   **con citas** → si la respuesta vale la pena conservarla, guardarla como página.
 - **Revisión:** buscar contradicciones, datos superados, páginas sin enlaces entrantes, conceptos sin
   página y huecos; proponer preguntas y fuentes nuevas.
+
+## Ingesta automática (sin LLM)
+
+`tools/wiki_ingest.py` hace la parte mecánica de la ingesta sin modelo, sin red y sin costo: crea la
+página de la fuente con su estructura y sus términos clave, enlaza las entidades y conceptos que ya
+existen y los códigos de norma (ISO, EN, ASTM…; se amplían en `tools/patrones.txt`, una regex por
+línea), agrega la fuente a esas páginas y anota índice y registro. No redacta, no integra prosa, no
+crea páginas de entidad y no toca la síntesis: la página queda con `estado: pendiente-redaccion`.
+
+```bash
+python <wiki>/tools/wiki_ingest.py --dir <wiki> --pendientes      # todo lo de raw/ sin página
+python <wiki>/tools/wiki_ingest.py --dir <wiki> --fuente raw/x.md # una fuente
+```
+
+Es idempotente y usa un archivo de bloqueo, así que puede correr desatendido, por ejemplo con cron:
+`*/15 * * * * python3 -I /srv/wiki/tools/wiki_ingest.py --dir /srv/wiki --pendientes`. Con
+`docintake` instalado convierte además PDF, DOCX y afines a `raw/texto/<nombre>.<ext>.md` sin tocar el
+original. `--simular` muestra lo que haría.
+
+**Al abrir un wiki, busca primero las fuentes con `estado: pendiente-redaccion`** y complétalas como
+dice [operations.md](references/operations.md#ingesta-automática).
 
 ## Búsqueda
 
