@@ -1,8 +1,6 @@
 # Changelog
 
-## 0.1.0 - unreleased
-
-(The date is set at publication.)
+## 0.1.0 - 2026-12-11
 
 First public release.
 
