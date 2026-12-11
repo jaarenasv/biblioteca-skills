@@ -85,16 +85,23 @@ def leer_frontmatter(texto: str) -> dict[str, str]:
     if fin == -1:
         return {}
     datos = {}
-    for linea in texto[4:fin].splitlines():
+    for linea in texto[4:fin].split("\n"):  # solo `\n`: splitlines() también corta en U+2028 y afines
         if ":" in linea and not linea.startswith(" "):
             k, v = linea.split(":", 1)
             datos[k.strip()] = _valor(v)
     return datos
 
 
+_SALTOS_UNICODE = "\x85  "
+
+
 def _cadena(v: str) -> str:
-    """Cadena YAML entre comillas dobles: el formato JSON es YAML válido y escapa `\\`, `"` y saltos."""
-    return json.dumps(v, ensure_ascii=False)
+    """Cadena YAML entre comillas dobles: el formato JSON es YAML válido y escapa `\\`, `"` y los
+    controles; además se escapan U+0085, U+2028 y U+2029, que algunos lectores toman como salto."""
+    s = json.dumps(v, ensure_ascii=False)
+    for c in _SALTOS_UNICODE:
+        s = s.replace(c, f"\\u{ord(c):04x}")
+    return s
 
 
 def sanear(texto: str, largo: int = 200) -> str:
@@ -526,6 +533,13 @@ def tomar_bloqueo(wiki: Path) -> bool:
                 os.rename(ruta, retirado)
             except OSError:
                 return False  # otro proceso lo tomó primero
+            # Entre el stat y el rename el dueño pudo refrescarlo: si ya no está abandonado, se devuelve.
+            if time.time() - retirado.stat().st_mtime <= BLOQUEO_ABANDONADO_S:
+                try:
+                    os.rename(retirado, ruta)
+                except OSError:
+                    retirado.unlink(missing_ok=True)
+                return False
             retirado.unlink(missing_ok=True)
             continue
         with os.fdopen(fd, "w") as f:
@@ -535,9 +549,12 @@ def tomar_bloqueo(wiki: Path) -> bool:
 
 
 def refrescar_bloqueo(wiki: Path) -> None:
-    """Marca el bloqueo como vivo: una corrida larga no debe parecer abandonada."""
+    """Marca el bloqueo como vivo: una corrida larga no debe parecer abandonada. Solo si es de este
+    proceso: nunca se refresca el bloqueo de otro."""
+    ruta = wiki / BLOQUEO
     try:
-        os.utime(wiki / BLOQUEO)
+        if ruta.read_text(encoding="utf-8").strip() == str(os.getpid()):
+            os.utime(ruta)
     except OSError:
         pass
 
@@ -576,6 +593,7 @@ def main(argv: list[str] | None = None) -> int:
         resuelta = dada.resolve()
         normal = Path(os.path.normpath(dada))
         if (not resuelta.is_relative_to(raiz) or not normal.is_relative_to(wiki / "raw")
+                or not _nombre_valido(normal.relative_to(wiki / "raw").parts)
                 or _enlazado(normal, wiki / "raw") or not resuelta.is_file()
                 or resuelta.suffix.lower() not in TEXTO):  # fmt: skip
             print(f"fuera de raw/ o tipo no admitido: {args.fuente}", file=sys.stderr)
@@ -619,7 +637,8 @@ def _ejecutar(wiki: Path, raw: Path | None, fecha: str, simular: bool) -> int:
         except Exception as e:  # noqa: BLE001 - una fuente con problemas no detiene el resto
             print(f"error al ingerir {p.relative_to(wiki).as_posix()}: {type(e).__name__}: {e}", file=sys.stderr)
             errores += 1
-        refrescar_bloqueo(wiki)
+        if not simular:
+            refrescar_bloqueo(wiki)
     return 1 if errores else 0
 
 

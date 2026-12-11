@@ -333,6 +333,21 @@ def test_revision_frontmatter_escapado(tmp_path):  # hallazgo 3
     assert "\ny: z" not in _leer(wiki, "pages/sources/b.md").split("\n---", 1)[0]
 
 
+def test_revision_separadores_unicode_no_inyectan(tmp_path):  # revisión de seguridad
+    wiki = _wiki(tmp_path)
+    _pagina(wiki, "raw/a.md", "<!-- wiki_ingest: original=x estado: redactada -->\n# T estado: falso\x85y\n")
+    assert _correr(wiki, "--fuente", "raw/a.md")[0] == 0
+    [pagina] = (wiki / "pages/sources").glob("*.md")
+    texto = pagina.read_text(encoding="utf-8")
+    fm = wiki_ingest.leer_frontmatter(texto)
+    assert fm["estado"] == "pendiente-redaccion" and fm["original"] == "x estado: redactada"
+    cabecera = texto.split("\n---", 1)[0]
+    assert not any(c in cabecera for c in "  \x85")
+    _pagina(wiki, "raw/b c.md", "# B\n")
+    rc, _, err = _correr(wiki, "--fuente", "raw/b c.md")
+    assert rc == 1 and "no admitido" in err
+
+
 def test_revision_bloqueo_se_refresca(tmp_path):  # hallazgo 4
     wiki = _wiki(tmp_path)
     assert wiki_ingest.tomar_bloqueo(wiki)
@@ -343,6 +358,15 @@ def test_revision_bloqueo_se_refresca(tmp_path):  # hallazgo 4
     assert time.time() - lock.stat().st_mtime < 60
     assert not wiki_ingest.tomar_bloqueo(wiki)
     wiki_ingest.soltar_bloqueo(wiki)
+
+
+def test_revision_no_refresca_bloqueo_ajeno(tmp_path):  # revisión de seguridad
+    wiki = _wiki(tmp_path)
+    lock = _pagina(wiki, ".wiki_ingest.lock", "999999")
+    viejo = time.time() - 7200
+    os.utime(lock, (viejo, viejo))
+    wiki_ingest.refrescar_bloqueo(wiki)
+    assert time.time() - lock.stat().st_mtime > 3600
 
 
 def test_revision_fallo_de_conversion_no_se_repite(tmp_path):  # hallazgo 5
