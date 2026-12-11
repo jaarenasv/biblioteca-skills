@@ -71,7 +71,7 @@ uv with the dependency ranges pinned in the skill:
 
 ```bash
 SKILL=~/.claude/skills/biblioteca   # or ~/.codex/skills/biblioteca, or skills/biblioteca in this repo
-biblioteca() { uv run --python 3.12 --with "docintake>=0.1,<0.3" --with "pypdf>=5,<7" python -I "$SKILL/scripts/biblioteca.py" "$@"; }
+biblioteca() { uv run --python 3.12 --with "docintake>=0.1,<0.4" --with "pypdf>=5,<7" python -I "$SKILL/scripts/biblioteca.py" "$@"; }
 
 biblioteca iniciar my-library
 cd my-library
@@ -90,7 +90,7 @@ On Windows PowerShell, define the same helper like this:
 
 ```powershell
 $env:SKILL = "$HOME\.claude\skills\biblioteca"
-function biblioteca { uv run --python 3.12 --with "docintake>=0.1,<0.3" --with "pypdf>=5,<7" python -I "$env:SKILL\scripts\biblioteca.py" @args }
+function biblioteca { uv run --python 3.12 --with "docintake>=0.1,<0.4" --with "pypdf>=5,<7" python -I "$env:SKILL\scripts\biblioteca.py" @args }
 ```
 
 `revisar` moves nothing: it flags exact duplicates (against the library and within the same intake),

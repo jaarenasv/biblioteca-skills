@@ -37,7 +37,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "docintake", specifier = ">=0.1,<0.3" },
+    { name = "docintake", specifier = ">=0.1,<0.4" },
     { name = "fpdf2", marker = "extra == 'dev'", specifier = ">=2.8,<3" },
     { name = "pypdf", specifier = ">=5,<7" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.2" },

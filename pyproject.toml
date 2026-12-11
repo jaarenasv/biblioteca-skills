@@ -7,7 +7,7 @@ license = "Apache-2.0"
 authors = [{ name = "José Antonio Arenas Vergara" }]
 requires-python = ">=3.12"
 dependencies = [
-    "docintake>=0.1,<0.3",
+    "docintake>=0.1,<0.4",
     "pypdf>=5,<7",
 ]
 

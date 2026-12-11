@@ -7,7 +7,7 @@ Instructions for AI coding agents working on this repository. Humans: see `READM
 - Dos skills: `skills/biblioteca/` (un programa, `scripts/biblioteca.py`, con el paquete interno
   `biblioteca_skill`) y `skills/llm-wiki/`. Todo lo que depende de la biblioteca del usuario sale de su
   `biblioteca.toml` y del perfil; nada de rutas, taxonomías ni nombres fijos en el código.
-- Dependencias de ejecución solo desde PyPI: `docintake>=0.1,<0.3` y `pypdf>=5,<7`. El comando base de
+- Dependencias de ejecución solo desde PyPI: `docintake>=0.1,<0.4` y `pypdf>=5,<7`. El comando base de
   `skills/biblioteca/SKILL.md` repite esos rangos (lo comprueba `test_versiones_coinciden`).
 - Multiplataforma: sin rutas de Windows ni de un usuario; los binarios (`ocrmypdf`, `7z`) se buscan con
   `shutil.which`. Las rutas relativas que se guardan (registros, fichas, planes, índices) van con `/`.

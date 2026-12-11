@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Accept docintake 0.3 (`docintake>=0.1,<0.4`). The skills only use `convertir`, `Limites`,
+  `como_dato`, `ocr_disponible`, `Procedencia` and `Resultado`, which 0.3 keeps unchanged.
+
 ## 0.1.0 - 2026-12-11
 
 First public release.

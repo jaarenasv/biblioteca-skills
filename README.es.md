@@ -72,7 +72,7 @@ los rangos de dependencias fijados en la skill:
 
 ```bash
 SKILL=~/.claude/skills/biblioteca   # or ~/.codex/skills/biblioteca, or skills/biblioteca in this repo
-biblioteca() { uv run --python 3.12 --with "docintake>=0.1,<0.3" --with "pypdf>=5,<7" python -I "$SKILL/scripts/biblioteca.py" "$@"; }
+biblioteca() { uv run --python 3.12 --with "docintake>=0.1,<0.4" --with "pypdf>=5,<7" python -I "$SKILL/scripts/biblioteca.py" "$@"; }
 
 biblioteca iniciar my-library
 cd my-library
@@ -91,7 +91,7 @@ En PowerShell de Windows, la misma función se define así:
 
 ```powershell
 $env:SKILL = "$HOME\.claude\skills\biblioteca"
-function biblioteca { uv run --python 3.12 --with "docintake>=0.1,<0.3" --with "pypdf>=5,<7" python -I "$env:SKILL\scripts\biblioteca.py" @args }
+function biblioteca { uv run --python 3.12 --with "docintake>=0.1,<0.4" --with "pypdf>=5,<7" python -I "$env:SKILL\scripts\biblioteca.py" @args }
 ```
 
 `revisar` no mueve nada: marca los duplicados exactos (contra la biblioteca y dentro del mismo ingreso),

@@ -20,7 +20,7 @@ biblioteca** u ofrece crear una con `biblioteca.py iniciar <carpeta>`. Nunca sup
 en su caché; no instala nada en el sistema):
 
 ```bash
-uv run --python 3.12 --with "docintake>=0.1,<0.3" --with "pypdf>=5,<7" python -I <skill>/scripts/biblioteca.py <subcomando>
+uv run --python 3.12 --with "docintake>=0.1,<0.4" --with "pypdf>=5,<7" python -I <skill>/scripts/biblioteca.py <subcomando>
 ```
 
 En adelante, `biblioteca.py <subcomando>` abrevia ese comando. Los códigos de salida son 0 (bien),
