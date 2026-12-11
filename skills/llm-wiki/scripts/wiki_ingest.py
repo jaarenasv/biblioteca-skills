@@ -205,6 +205,89 @@ def anotar_log(wiki: Path, titulo: str, raw_rel: str, slug: str, tocadas: list[s
     escribir_atomico(ruta, previo.rstrip("\n") + "\n" + entrada)
 
 
+PATRONES_BASE = [r"\b(?:ISO(?:/IEC)?|IEC|EN|ASTM|ANSI|IEEE|NFPA|DIN|BS|UNE)\s?[A-Z]?\s?\d+(?:[-.:/]\d+)*"]
+CONTADOR_FUENTES = re.compile(r"^source_count:\s*(\d+)", re.MULTILINE)
+
+
+@dataclass(frozen=True)
+class Pagina:
+    slug: str
+    tipo: str
+    nombre: str
+    ruta: Path
+
+
+def paginas_existentes(wiki: Path) -> list[Pagina]:
+    paginas = []
+    for tipo, carpeta in (("entity", "entities"), ("concept", "concepts")):
+        for ruta in sorted((wiki / "pages" / carpeta).glob("*.md")):
+            fm = leer_frontmatter(leer_texto(ruta))
+            nombre = fm.get("name") or fm.get("title") or ruta.stem.replace("-", " ")
+            paginas.append(Pagina(ruta.stem, tipo, nombre, ruta))
+    return paginas
+
+
+def menciones(texto: str, paginas: list[Pagina]) -> list[Pagina]:
+    plegado = plegar(texto)
+    halladas = []
+    for p in paginas:
+        nombre = " ".join(plegar(p.nombre).split())
+        if len(nombre) >= 3 and re.search(r"(?<![a-z0-9])" + re.escape(nombre) + r"(?![a-z0-9])", plegado):
+            halladas.append(p)
+    return sorted(halladas, key=lambda p: p.slug)
+
+
+def patrones(wiki: Path) -> list[re.Pattern[str]]:
+    fuentes = list(PATRONES_BASE)
+    archivo = wiki / "tools" / "patrones.txt"
+    if archivo.is_file():
+        fuentes += [ln.strip() for ln in leer_texto(archivo).splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+    compilados = []
+    for patron in fuentes:
+        try:
+            compilados.append(re.compile(patron))
+        except re.error as e:
+            print(f"aviso: patrón inválido en tools/patrones.txt, se omite: {patron!r} ({e})", file=sys.stderr)
+    return compilados
+
+
+def codigos(texto: str, pats: list[re.Pattern[str]]) -> list[str]:
+    hallados: list[tuple[int, str]] = []
+    vistos: set[str] = set()
+    for pat in pats:
+        for m in pat.finditer(texto):
+            codigo = " ".join(m.group(0).split())
+            slug = slugificar(codigo)
+            if slug not in vistos:
+                vistos.add(slug)
+                hallados.append((m.start(), codigo))
+    return [c for _, c in sorted(hallados)]
+
+
+def agregar_fuente(ruta: Path, slug_fuente: str) -> bool:
+    """Agrega `- [[source:slug]]` a la sección «Fuentes» y sube `source_count`. Nunca toca la prosa."""
+    texto = leer_texto(ruta)
+    enlace = f"[[source:{slug_fuente}]]"
+    if enlace in texto:
+        return False
+    lineas = texto.rstrip("\n").split("\n")
+    try:
+        pos = lineas.index("## Fuentes")
+    except ValueError:
+        lineas += ["", "## Fuentes", f"- {enlace}"]
+    else:
+        while pos + 1 < len(lineas) and lineas[pos + 1].startswith("- "):
+            pos += 1
+        lineas.insert(pos + 1, f"- {enlace}")
+    nuevo = "\n".join(lineas) + "\n"
+    fin = nuevo.find("\n---", 3) if nuevo.startswith("---\n") else -1
+    if fin != -1:
+        cabeza = CONTADOR_FUENTES.sub(lambda m: f"source_count: {int(m.group(1)) + 1}", nuevo[:fin], count=1)
+        nuevo = cabeza + nuevo[fin:]
+    escribir_atomico(ruta, nuevo)
+    return True
+
+
 @dataclass
 class Informe:
     raw_rel: str
@@ -227,10 +310,28 @@ def ingerir(wiki: Path, raw: Path, fecha: str, simular: bool = False) -> Informe
     slug = _slug_libre(wiki, slugificar(titulo))
     corpus = [leer_texto(p) for p in sorted((wiki / "pages").rglob("*.md"))] if (wiki / "pages").is_dir() else []
     informe = Informe(raw_rel, slug)
+    existentes = paginas_existentes(wiki)
+    por_slug = {p.slug: p for p in existentes}
+    enlazadas: dict[str, Pagina] = {p.slug: p for p in menciones(texto, existentes)}
+    for p in enlazadas.values():
+        informe.enlaces.append(f"[[{p.tipo}:{p.slug}]]")
+    for codigo in codigos(texto, patrones(wiki)):
+        slug_codigo = slugificar(codigo)
+        if slug_codigo in enlazadas:
+            continue
+        pagina_codigo = por_slug.get(slug_codigo)
+        if pagina_codigo:
+            enlazadas[slug_codigo] = pagina_codigo
+            informe.enlaces.append(f"[[{pagina_codigo.tipo}:{slug_codigo}]]")
+        else:
+            informe.enlaces.append(f"[[entity:{slug_codigo}]]")
     if simular:
         return informe
     pagina = pagina_fuente(titulo, raw_rel, fecha, encabezados(texto), terminos_clave(texto, corpus), informe.enlaces)
     escribir_atomico(wiki / "pages" / "sources" / f"{slug}.md", pagina)
+    for p in enlazadas.values():
+        if agregar_fuente(p.ruta, slug):
+            informe.actualizadas.append(f"{p.tipo}:{p.slug}")
     actualizar_indice(wiki, slug, fecha)
     anotar_log(wiki, titulo, raw_rel, slug, informe.actualizadas, fecha)
     return informe

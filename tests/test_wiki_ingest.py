@@ -149,7 +149,7 @@ def test_enlaza_y_actualiza_existentes(tmp_path):
     wiki = _wiki(tmp_path)
     _pagina(wiki, "pages/entities/instituto-ficticio.md", ENTIDAD)
     _pagina(wiki, "raw/a.md", "# Guía\nEl INSTITUTO FICTICIO publicó la ISO 9001:2015 y la NCh 9999-2001.\n")
-    _pagina(wiki, "tools/patrones.txt", "# chilenas\n\bNCh\s?\d+(?:[-.]\d+)*\n")
+    _pagina(wiki, "tools/patrones.txt", "# chilenas\n" r"\bNCh\s?\d+(?:[-.]\d+)*" "\n")
     rc, _, err = _correr(wiki, "--fuente", "raw/a.md")
     assert rc == 0, err
     pag = _leer(wiki, "pages/sources/guia.md")
